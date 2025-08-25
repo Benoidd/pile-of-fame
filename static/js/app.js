@@ -44,10 +44,10 @@ const APP_CONFIG = {
         rating: {
             name: 'Rating',
             icon: '⭐',
-            description: 'Star rating (1-5 stars)',
+            description: 'Numerical rating (1-10 scale)',
             validation: (value) => {
                 const num = parseInt(value);
-                return num >= 1 && num <= 5;
+                return num >= 1 && num <= 10;
             }
         },
         status: {

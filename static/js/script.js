@@ -381,7 +381,7 @@ class PileOfFameApp {
 
     getColumnTypeLabel(type) {
         const labels = {
-            'rating': 'Star Rating (1-5)',
+            'rating': 'Rating (1-10 scale)',
             'status': 'Progress Status',
             'playtime': 'Time Spent',
             'date': 'Date Completed',
@@ -411,29 +411,17 @@ class PileOfFameApp {
     }
 
     renderRating(value, itemId, columnId) {
-        const rating = parseFloat(value) || 0;
-        const stars = [];
-        
-        for (let i = 1; i <= 5; i++) {
-            const halfValue = i - 0.5;
-            const fullValue = i;
-            
-            // Create a container for each star position with two clickable halves
-            stars.push(`
-                <span class="star-wrapper">
-                    <span class="star-half left ${rating >= halfValue ? 'filled' : ''}" 
-                          onclick="app.updateItemValue(${itemId}, ${columnId}, '${halfValue}')"
-                          data-value="${halfValue}"
-                          title="${halfValue} stars">★</span>
-                    <span class="star-half right ${rating >= fullValue ? 'filled' : ''}" 
-                          onclick="app.updateItemValue(${itemId}, ${columnId}, '${fullValue}')"
-                          data-value="${fullValue}"
-                          title="${fullValue} star${fullValue !== 1 ? 's' : ''}">★</span>
-                </span>
-            `);
-        }
-        
-        return `<div class="rating-stars">${stars.join('')}</div>`;
+        const rating = parseInt(value) || '';
+        return `
+            <select class="rating-select" 
+                    onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
+                    title="Rate from 1-10">
+                <option value="">No rating</option>
+                ${Array.from({length: 10}, (_, i) => i + 1).map(num => 
+                    `<option value="${num}" ${rating === num ? 'selected' : ''}>${num}/10</option>`
+                ).join('')}
+            </select>
+        `;
     }
 
     renderStatus(value, itemId, columnId) {

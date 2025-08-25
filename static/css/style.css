@@ -401,55 +401,15 @@ body {
     background: rgba(231, 76, 60, 0.1);
 }
 
-/* Rating stars */
-.rating-stars {
-    display: inline-flex;
-    gap: 1px;
-    align-items: center;
-}
-
-.star-wrapper {
-    position: relative;
-    display: inline-block;
-    font-size: 1.2rem;
-    line-height: 1;
-}
-
-.star-half {
-    position: absolute;
-    top: 0;
-    width: 50%;
-    height: 100%;
+/* Rating select */
+.rating-select {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: white;
+    font-size: 0.9rem;
+    min-width: 90px;
     cursor: pointer;
-    user-select: none;
-    transition: color 0.2s ease;
-    color: #ddd;
-    overflow: hidden;
-}
-
-.star-half.left {
-    left: 0;
-    text-align: left;
-}
-
-.star-half.right {
-    right: 0;
-    text-align: right;
-}
-
-.star-half.filled {
-    color: #f39c12;
-}
-
-.star-half:hover {
-    color: #e67e22 !important;
-}
-
-/* Base star background */
-.star-wrapper::before {
-    content: "★";
-    color: #ddd;
-    position: relative;
 }
 
 /* Form elements in table */
