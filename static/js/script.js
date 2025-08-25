@@ -10,10 +10,34 @@ class PileOfFameApp {
 
     async init() {
         console.log('Initializing Pile of Fame application...');
+        this.initTheme();
         this.setupEventListeners();
         await this.loadLists();
         this.updateListStats();
         console.log('Application initialized successfully');
+    }
+
+    initTheme() {
+        // Load saved theme or default to light
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        this.updateThemeIcon(savedTheme);
+    }
+
+    toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        this.updateThemeIcon(newTheme);
+    }
+
+    updateThemeIcon(theme) {
+        const themeIcon = document.querySelector('.theme-icon');
+        if (themeIcon) {
+            themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
     }
 
     setupEventListeners() {
@@ -53,6 +77,11 @@ class PileOfFameApp {
         document.getElementById('editListForm').addEventListener('submit', (e) => {
             e.preventDefault();
             this.updateList();
+        });
+
+        // Theme toggle
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            this.toggleTheme();
         });
 
         // Column type selection
