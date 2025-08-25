@@ -101,11 +101,7 @@ class ItemValue(db.Model):
     def __repr__(self):
         return f'<ItemValue {self.value}>'
 
-# Initialize database
-@app.before_first_request
-def create_tables():
-    db.create_all()
-    print("Database tables created successfully")
+# Initialize database - replaced @app.before_first_request (removed in Flask 3.x)
 
 @app.route('/')
 def index():

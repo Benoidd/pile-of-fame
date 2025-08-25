@@ -4,6 +4,7 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
+packages = ["glib", "gtk3", "nss"]
 
 [workflows]
 runButton = "Project"
@@ -19,7 +20,7 @@ args = "Pile of Fame Server"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "pile-of-fame-app"
+args = "Electron App"
 
 [[workflows.workflow]]
 name = "Pile of Fame Server"
@@ -34,9 +35,16 @@ waitForPort = 5000
 outputType = "webview"
 
 [[workflows.workflow]]
-name = "pile-of-fame-app"
+name = "Electron App"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "npm start"
+args = "electron ."
+
+[workflows.workflow.metadata]
+outputType = "vnc"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
