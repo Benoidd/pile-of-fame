@@ -32,6 +32,8 @@
                     <form id="newListForm" class="new-list-form">
                         <input type="text" id="newListInput" class="new-list-input" 
                                placeholder="Enter list name..." required maxlength="100">
+                        <input type="color" id="newListColorInput" class="new-list-color" 
+                               value="#3498db" title="Choose list color">
                         <button type="submit" class="btn-primary">Add</button>
                     </form>
                 </div>
@@ -112,6 +114,30 @@
         </div>
     </div>
 
+    <!-- Edit List Modal -->
+    <div id="editListModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit List</h3>
+                <button class="close" type="button">&times;</button>
+            </div>
+            <form id="editListForm">
+                <div class="form-group">
+                    <label for="editListName">List Name *</label>
+                    <input type="text" id="editListName" required placeholder="Enter list name..." maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="editListColor">Color Theme</label>
+                    <input type="color" id="editListColor" title="Choose list color">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary close">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update List</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Add Column Modal -->
     <div id="addColumnModal" class="modal">
         <div class="modal-content">
@@ -123,7 +149,7 @@
                 <div class="form-group">
                     <label>Select Column Type *</label>
                     <div class="column-type-buttons">
-                        <button type="button" class="column-type-btn" data-type="rating" title="Star rating (1-5 stars)">
+                        <button type="button" class="column-type-btn" data-type="rating" title="Rating (1-10 scale)">
                             <span>⭐</span> Rating
                         </button>
                         <button type="button" class="column-type-btn" data-type="status" title="Progress status">

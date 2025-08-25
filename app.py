@@ -20,6 +20,7 @@ class List(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False, unique=True)
+    color_theme = db.Column(db.String(7), default='#3498db')  # Hex color code
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -30,6 +31,7 @@ class List(db.Model):
         return {
             'id': self.id,
             'name': self.name,
+            'color_theme': self.color_theme or '#3498db',
             'created_at': self.created_at.isoformat(),
             'item_count': len(self.items)
         }
@@ -136,7 +138,14 @@ def create_list():
         if existing_list:
             return jsonify({'error': 'List name already exists'}), 400
         
-        new_list = List(name=name)
+        # Get color theme from request, default to blue
+        color_theme = data.get('color_theme', '#3498db')
+        
+        # Validate hex color format
+        if not color_theme.startswith('#') or len(color_theme) != 7:
+            color_theme = '#3498db'
+        
+        new_list = List(name=name, color_theme=color_theme)
         db.session.add(new_list)
         db.session.commit()
         
@@ -145,6 +154,45 @@ def create_list():
         db.session.rollback()
         app.logger.error(f"Error creating list: {str(e)}")
         return jsonify({'error': 'Failed to create list'}), 500
+
+@app.route('/api/lists/<int:list_id>', methods=['PUT'])
+def update_list(list_id):
+    """Update a list (currently supports color theme changes)"""
+    try:
+        list_obj = List.query.get_or_404(list_id)
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        # Update color theme if provided
+        if 'color_theme' in data:
+            color_theme = data['color_theme']
+            # Validate hex color format
+            if color_theme.startswith('#') and len(color_theme) == 7:
+                list_obj.color_theme = color_theme
+            else:
+                return jsonify({'error': 'Invalid color format. Use hex format like #3498db'}), 400
+        
+        # Update name if provided
+        if 'name' in data:
+            name = data['name'].strip()
+            if not name:
+                return jsonify({'error': 'List name cannot be empty'}), 400
+            
+            # Check if new name already exists (excluding current list)
+            existing_list = List.query.filter_by(name=name).filter(List.id != list_id).first()
+            if existing_list:
+                return jsonify({'error': 'List name already exists'}), 400
+            
+            list_obj.name = name
+        
+        db.session.commit()
+        return jsonify(list_obj.to_dict())
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error updating list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to update list'}), 500
 
 @app.route('/api/lists/<int:list_id>', methods=['DELETE'])
 def delete_list(list_id):

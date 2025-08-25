@@ -50,6 +50,11 @@ class PileOfFameApp {
             this.addColumn();
         });
 
+        document.getElementById('editListForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.updateList();
+        });
+
         // Column type selection
         document.querySelectorAll('.column-type-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -152,13 +157,20 @@ class PileOfFameApp {
         container.innerHTML = this.lists.map(list => `
             <div class="list-item ${this.currentList?.id === list.id ? 'active' : ''}" 
                  onclick="app.selectList(${list.id})" 
+                 style="border-left: 4px solid ${list.color_theme || '#3498db'}"
                  title="${this.escapeHtml(list.name)} - ${list.item_count} items">
-                <div class="list-name">${this.escapeHtml(list.name)}</div>
-                <div class="list-item-actions">
-                    <span class="item-count">${list.item_count}</span>
-                    <button class="delete-list-btn" 
-                            onclick="event.stopPropagation(); app.deleteList(${list.id})" 
-                            title="Delete list">×</button>
+                <div class="list-color-indicator" style="background-color: ${list.color_theme || '#3498db'}"></div>
+                <div class="list-content">
+                    <div class="list-name">${this.escapeHtml(list.name)}</div>
+                    <div class="list-item-actions">
+                        <span class="item-count">${list.item_count}</span>
+                        <button class="edit-list-btn" 
+                                onclick="event.stopPropagation(); app.showEditListModal(${list.id})" 
+                                title="Edit list">✏️</button>
+                        <button class="delete-list-btn" 
+                                onclick="event.stopPropagation(); app.deleteList(${list.id})" 
+                                title="Delete list">×</button>
+                    </div>
                 </div>
             </div>
         `).join('');
@@ -168,7 +180,9 @@ class PileOfFameApp {
 
     async createList() {
         const input = document.getElementById('newListInput');
+        const colorInput = document.getElementById('newListColorInput');
         const name = input.value.trim();
+        const colorTheme = colorInput.value;
         
         if (!name) {
             this.showError('Please enter a list name');
@@ -189,7 +203,7 @@ class PileOfFameApp {
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ name })
+                body: JSON.stringify({ name, color_theme: colorTheme })
             });
 
             if (!response.ok) {
@@ -202,6 +216,7 @@ class PileOfFameApp {
             this.renderLists();
             await this.selectList(newList.id);
             input.value = '';
+            colorInput.value = '#3498db'; // Reset to default
             this.showSuccess('List created successfully!');
         } catch (error) {
             console.error('Error creating list:', error);
@@ -260,6 +275,9 @@ class PileOfFameApp {
                 document.getElementById('currentListName').textContent = this.currentList.name;
                 document.getElementById('listInfo').textContent = `${this.currentList.item_count} items`;
                 
+                // Apply color theme to main header
+                this.applyListColorTheme(this.currentList.color_theme);
+                
                 await Promise.all([
                     this.loadColumns(),
                     this.loadItems()
@@ -272,6 +290,16 @@ class PileOfFameApp {
             this.showError('Failed to load list data');
         } finally {
             this.setLoading(false);
+        }
+    }
+
+    applyListColorTheme(colorTheme) {
+        const mainHeader = document.querySelector('.main-header');
+        if (mainHeader) {
+            mainHeader.style.borderBottom = `3px solid ${colorTheme}`;
+            
+            // Add a subtle background gradient
+            mainHeader.style.background = `linear-gradient(135deg, ${colorTheme}15, ${colorTheme}05)`;
         }
     }
 
@@ -542,6 +570,76 @@ class PileOfFameApp {
             btn.classList.remove('selected');
         });
         this.showModal('addColumnModal');
+    }
+
+    showEditListModal(listId) {
+        const list = this.lists.find(l => l.id === listId);
+        if (!list) return;
+
+        this.editingListId = listId;
+        document.getElementById('editListName').value = list.name;
+        document.getElementById('editListColor').value = list.color_theme || '#3498db';
+        this.showModal('editListModal');
+    }
+
+    async updateList() {
+        const name = document.getElementById('editListName').value.trim();
+        const colorTheme = document.getElementById('editListColor').value;
+        
+        if (!name) {
+            this.showError('Please enter a list name');
+            document.getElementById('editListName').focus();
+            return;
+        }
+
+        if (name.length > 100) {
+            this.showError('List name must be 100 characters or less');
+            document.getElementById('editListName').focus();
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/lists/${this.editingListId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    name: name, 
+                    color_theme: colorTheme 
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to update list');
+            }
+
+            const updatedList = await response.json();
+            
+            // Update local list data
+            const listIndex = this.lists.findIndex(l => l.id === this.editingListId);
+            if (listIndex !== -1) {
+                this.lists[listIndex] = updatedList;
+            }
+            
+            // Update current list if it's the one being edited
+            if (this.currentList?.id === this.editingListId) {
+                this.currentList = updatedList;
+                document.getElementById('currentListName').textContent = updatedList.name;
+                this.applyListColorTheme(updatedList.color_theme);
+            }
+            
+            this.renderLists();
+            this.closeModal(document.getElementById('editListModal'));
+            this.showSuccess('List updated successfully!');
+        } catch (error) {
+            console.error('Error updating list:', error);
+            this.showError('Failed to update list: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
     }
 
     selectColumnType(button) {
