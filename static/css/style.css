@@ -48,6 +48,30 @@ body {
     background: rgba(0,0,0,0.1);
 }
 
+.app-logo-section {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.app-logo {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    padding: 8px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.app-logo:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(255,223,0,0.3);
+}
+
+.app-branding {
+    flex: 1;
+}
+
 .app-title {
     font-size: 1.5rem;
     font-weight: 700;
