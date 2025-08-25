@@ -1,0 +1,47 @@
+:root {
+    --primary-color: #2c3e50;
+    --secondary-color: #3498db;
+    --accent-color: #e74c3c;
+    --success-color: #27ae60;
+    --warning-color: #f39c12;
+    --dark-bg: #34495e;
+    --light-bg: #ecf0f1;
+    --border-color: #bdc3c7;
+}
+
+html, body {
+    height: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.sidebar {
+    background: linear-gradient(135deg, var(--primary-color), var(--dark-bg));
+    min-height: 100vh;
+    box-shadow: 2px 0 5px rgba(0,0,0,0.# thoughts
+The user wants to create a local desktop application called "Pile of Fame" for tracking entertainment media. The application should use Electron for the desktop framework, Flask for the backend API, and SQLite for local storage. The key features include customizable lists, predefined and custom columns, manual item entry, and the ability to move items between lists.
+
+I'll structure this as an Electron app with a Flask backend running on port 5000. The backend will handle API endpoints for CRUD operations on lists, columns, and items. The frontend will be built with vanilla HTML/CSS/JavaScript with a modern, desktop-like interface.
+
+The architecture will include:
+1. Electron main process for the desktop app
+2. Flask backend with SQLAlchemy ORM for database operations
+3. SQLite database for local storage
+4. Frontend with responsive design for desktop use
+5. API endpoints for managing lists, columns, and items
+
+# useful_guidelines_from_blueprints
+
+
+# directory_structure
+```json
+[
+    {"path": "main.js", "status": "new"},
+    {"path": "package.json", "status": "new"},
+    {"path": "app.py", "status": "new"},
+    {"path": "models.py", "status": "new"},
+    {"path": "database.py", "status": "new"},
+    {"path": "static/style.css", "status": "new"},
+    {"path": "static/script.js", "status": "new"},
+    {"path": "templates/index.html", "status": "new"},
+    {"path": "preload.js", "status": "new"}
+]

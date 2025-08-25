@@ -1,0 +1,855 @@
+class PileOfFameApp {
+    constructor() {
+        this.currentList = null;
+        this.lists = [];
+        this.columns = [];
+        this.items = [];
+        this.isLoading = false;
+        this.init();
+    }
+
+    async init() {
+        console.log('Initializing Pile of Fame application...');
+        this.setupEventListeners();
+        await this.loadLists();
+        this.updateListStats();
+        console.log('Application initialized successfully');
+    }
+
+    setupEventListeners() {
+        // New list form
+        document.getElementById('newListForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.createList();
+        });
+
+        // Modal controls
+        document.getElementById('addItemBtn').addEventListener('click', () => {
+            this.showAddItemModal();
+        });
+
+        document.getElementById('addColumnBtn').addEventListener('click', () => {
+            this.showAddColumnModal();
+        });
+
+        // Modal close buttons
+        document.querySelectorAll('.close').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                this.closeModal(e.target.closest('.modal'));
+            });
+        });
+
+        // Modal form submissions
+        document.getElementById('itemForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.addItem();
+        });
+
+        document.getElementById('columnForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.addColumn();
+        });
+
+        // Column type selection
+        document.querySelectorAll('.column-type-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                this.selectColumnType(e.target.closest('.column-type-btn'));
+            });
+        });
+
+        // Click outside modal to close
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    this.closeModal(modal);
+                }
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Escape to close modals
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal.show').forEach(modal => {
+                    this.closeModal(modal);
+                });
+            }
+            
+            // Ctrl/Cmd + N for new item
+            if ((e.ctrlKey || e.metaKey) && e.key === 'n' && this.currentList) {
+                e.preventDefault();
+                this.showAddItemModal();
+            }
+            
+            // Ctrl/Cmd + Shift + N for new column
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'N' && this.currentList) {
+                e.preventDefault();
+                this.showAddColumnModal();
+            }
+        });
+
+        // Auto-save on input changes (debounced)
+        let saveTimeout;
+        document.addEventListener('input', (e) => {
+            if (e.target.matches('.auto-save')) {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    // Auto-save logic here if needed
+                }, 1000);
+            }
+        });
+    }
+
+    setLoading(loading) {
+        this.isLoading = loading;
+        const indicator = document.getElementById('loadingIndicator');
+        if (loading) {
+            indicator.style.display = 'flex';
+        } else {
+            indicator.style.display = 'none';
+        }
+    }
+
+    async loadLists() {
+        try {
+            this.setLoading(true);
+            const response = await fetch('/api/lists');
+            if (!response.ok) throw new Error(`HTTP ${response.status}: Failed to load lists`);
+            
+            this.lists = await response.json();
+            this.renderLists();
+            
+            if (this.lists.length > 0 && !this.currentList) {
+                await this.selectList(this.lists[0].id);
+            } else if (this.lists.length === 0) {
+                this.showEmptyState();
+            }
+        } catch (error) {
+            console.error('Error loading lists:', error);
+            this.showError('Failed to load lists: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    updateListStats() {
+        const statsElement = document.getElementById('listStats');
+        if (statsElement) {
+            const totalLists = this.lists.length;
+            const totalItems = this.lists.reduce((sum, list) => sum + list.item_count, 0);
+            statsElement.textContent = `${totalLists} lists • ${totalItems} items`;
+        }
+    }
+
+    renderLists() {
+        const container = document.getElementById('listsContainer');
+        
+        if (this.lists.length === 0) {
+            container.innerHTML = '<p style="opacity: 0.7; font-style: italic;">No lists yet. Create your first list!</p>';
+            return;
+        }
+
+        container.innerHTML = this.lists.map(list => `
+            <div class="list-item ${this.currentList?.id === list.id ? 'active' : ''}" 
+                 onclick="app.selectList(${list.id})" 
+                 title="${this.escapeHtml(list.name)} - ${list.item_count} items">
+                <div class="list-name">${this.escapeHtml(list.name)}</div>
+                <div class="list-item-actions">
+                    <span class="item-count">${list.item_count}</span>
+                    <button class="delete-list-btn" 
+                            onclick="event.stopPropagation(); app.deleteList(${list.id})" 
+                            title="Delete list">×</button>
+                </div>
+            </div>
+        `).join('');
+        
+        this.updateListStats();
+    }
+
+    async createList() {
+        const input = document.getElementById('newListInput');
+        const name = input.value.trim();
+        
+        if (!name) {
+            this.showError('Please enter a list name');
+            input.focus();
+            return;
+        }
+
+        if (name.length > 100) {
+            this.showError('List name must be 100 characters or less');
+            input.focus();
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch('/api/lists', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ name })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to create list');
+            }
+
+            const newList = await response.json();
+            this.lists.push(newList);
+            this.renderLists();
+            await this.selectList(newList.id);
+            input.value = '';
+            this.showSuccess('List created successfully!');
+        } catch (error) {
+            console.error('Error creating list:', error);
+            this.showError('Failed to create list: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    async deleteList(listId) {
+        const list = this.lists.find(l => l.id === listId);
+        if (!list) return;
+
+        const confirmMessage = `Are you sure you want to delete "${list.name}"?\n\nThis will permanently delete:\n• The list itself\n• All ${list.item_count} items in the list\n• All custom columns and their data\n\nThis action cannot be undone.`;
+        
+        if (!confirm(confirmMessage)) {
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/lists/${listId}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) throw new Error('Failed to delete list');
+
+            this.lists = this.lists.filter(list => list.id !== listId);
+            this.renderLists();
+            
+            if (this.currentList?.id === listId) {
+                this.currentList = null;
+                if (this.lists.length > 0) {
+                    await this.selectList(this.lists[0].id);
+                } else {
+                    this.showEmptyState();
+                }
+            }
+            
+            this.showSuccess('List deleted successfully!');
+        } catch (error) {
+            console.error('Error deleting list:', error);
+            this.showError('Failed to delete list: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    async selectList(listId) {
+        try {
+            this.setLoading(true);
+            this.currentList = this.lists.find(list => list.id === listId);
+            this.renderLists();
+            
+            if (this.currentList) {
+                document.getElementById('currentListName').textContent = this.currentList.name;
+                document.getElementById('listInfo').textContent = `${this.currentList.item_count} items`;
+                
+                await Promise.all([
+                    this.loadColumns(),
+                    this.loadItems()
+                ]);
+                
+                this.showMainContent();
+            }
+        } catch (error) {
+            console.error('Error selecting list:', error);
+            this.showError('Failed to load list data');
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    async loadColumns() {
+        try {
+            const response = await fetch(`/api/lists/${this.currentList.id}/columns`);
+            if (!response.ok) throw new Error('Failed to load columns');
+            
+            this.columns = await response.json();
+        } catch (error) {
+            console.error('Error loading columns:', error);
+            this.showError('Failed to load columns: ' + error.message);
+        }
+    }
+
+    async loadItems() {
+        try {
+            const response = await fetch(`/api/lists/${this.currentList.id}/items`);
+            if (!response.ok) throw new Error('Failed to load items');
+            
+            this.items = await response.json();
+            this.renderItemsTable();
+        } catch (error) {
+            console.error('Error loading items:', error);
+            this.showError('Failed to load items: ' + error.message);
+        }
+    }
+
+    renderItemsTable() {
+        const container = document.getElementById('itemsTableContainer');
+        
+        if (this.items.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📝</div>
+                    <h3>No items in this list</h3>
+                    <p>Add your first item to get started!</p>
+                    <button class="btn btn-primary" onclick="app.showAddItemModal()">
+                        <span>➕</span> Add Item
+                    </button>
+                </div>
+            `;
+            return;
+        }
+
+        const headers = ['Title', ...this.columns.map(col => col.name), 'Actions'];
+        
+        const tableHTML = `
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        ${headers.map(header => {
+                            if (header === 'Title') {
+                                return `<th style="min-width: 200px;">${header}</th>`;
+                            }
+                            if (header === 'Actions') {
+                                return `<th style="min-width: 150px;">${header}</th>`;
+                            }
+                            const column = this.columns.find(col => col.name === header);
+                            return `
+                                <th style="min-width: 120px;">
+                                    <div class="column-header">
+                                        <span title="${this.getColumnTypeLabel(column.type)}">${this.escapeHtml(header)}</span>
+                                        <button class="delete-column-btn" 
+                                                onclick="app.deleteColumn(${column.id})" 
+                                                title="Delete column">×</button>
+                                    </div>
+                                </th>
+                            `;
+                        }).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+                    ${this.items.map(item => `
+                        <tr>
+                            <td title="${this.escapeHtml(item.title)}">
+                                <strong>${this.escapeHtml(item.title)}</strong>
+                            </td>
+                            ${this.columns.map(column => `
+                                <td>${this.renderCellValue(item, column)}</td>
+                            `).join('')}
+                            <td>
+                                <div class="action-buttons">
+                                    ${this.lists.length > 1 ? `
+                                        <select class="move-select" 
+                                                onchange="app.moveItem(${item.id}, this.value); this.value = '';"
+                                                title="Move item to another list">
+                                            <option value="">Move to...</option>
+                                            ${this.lists.filter(list => list.id !== this.currentList.id).map(list => 
+                                                `<option value="${list.id}">${this.escapeHtml(list.name)}</option>`
+                                            ).join('')}
+                                        </select>
+                                    ` : ''}
+                                    <button class="btn btn-danger btn-sm" 
+                                            onclick="app.deleteItem(${item.id})"
+                                            title="Delete item">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+        
+        container.innerHTML = tableHTML;
+    }
+
+    getColumnTypeLabel(type) {
+        const labels = {
+            'rating': 'Star Rating (1-5)',
+            'status': 'Progress Status',
+            'playtime': 'Time Spent',
+            'date': 'Date Completed',
+            'comments': 'Personal Notes',
+            'custom': 'Custom Field'
+        };
+        return labels[type] || 'Custom Field';
+    }
+
+    renderCellValue(item, column) {
+        const value = item.values[column.name] || '';
+        
+        switch (column.type) {
+            case 'rating':
+                return this.renderRating(value, item.id, column.id);
+            case 'status':
+                return this.renderStatus(value, item.id, column.id);
+            case 'date':
+                return this.renderDate(value, item.id, column.id);
+            case 'playtime':
+                return this.renderPlaytime(value, item.id, column.id);
+            case 'comments':
+                return this.renderComments(value, item.id, column.id);
+            default:
+                return this.renderCustom(value, item.id, column.id);
+        }
+    }
+
+    renderRating(value, itemId, columnId) {
+        const rating = parseInt(value) || 0;
+        const stars = [];
+        
+        for (let i = 1; i <= 5; i++) {
+            stars.push(`
+                <span class="star ${i <= rating ? 'filled' : ''}" 
+                      onclick="app.updateItemValue(${itemId}, ${columnId}, ${i})"
+                      title="${i} star${i !== 1 ? 's' : ''}">★</span>
+            `);
+        }
+        
+        return `<div class="rating-stars">${stars.join('')}</div>`;
+    }
+
+    renderStatus(value, itemId, columnId) {
+        const statuses = ['Not Started', 'In Progress', 'Completed', 'On Hold', 'Dropped'];
+        return `
+            <select class="status-select" 
+                    onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
+                    title="Set progress status">
+                <option value="">Select status...</option>
+                ${statuses.map(status => 
+                    `<option value="${status}" ${value === status ? 'selected' : ''}>${status}</option>`
+                ).join('')}
+            </select>
+        `;
+    }
+
+    renderDate(value, itemId, columnId) {
+        return `
+            <input type="date" 
+                   class="date-input" 
+                   value="${value || ''}" 
+                   onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
+                   title="Set completion date">
+        `;
+    }
+
+    renderPlaytime(value, itemId, columnId) {
+        return `
+            <input type="text" 
+                   placeholder="e.g., 25 hours" 
+                   value="${this.escapeHtml(value)}" 
+                   onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
+                   title="Enter time spent"
+                   style="width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem;">
+        `;
+    }
+
+    renderComments(value, itemId, columnId) {
+        return `
+            <textarea class="comments-textarea" 
+                      placeholder="Add your comments..." 
+                      onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
+                      title="Personal notes and comments">${this.escapeHtml(value)}</textarea>
+        `;
+    }
+
+    renderCustom(value, itemId, columnId) {
+        return `
+            <input type="text" 
+                   value="${this.escapeHtml(value)}" 
+                   onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
+                   title="Custom field value"
+                   style="width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem;">
+        `;
+    }
+
+    async updateItemValue(itemId, columnId, value) {
+        try {
+            const column = this.columns.find(col => col.id === columnId);
+            const item = this.items.find(item => item.id === itemId);
+            
+            if (!item || !column) return;
+            
+            // Update local state immediately for better UX
+            const oldValue = item.values[column.name];
+            item.values[column.name] = value;
+            
+            // Update on server
+            const response = await fetch(`/api/items/${itemId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    values: item.values
+                })
+            });
+
+            if (!response.ok) {
+                // Revert local state on error
+                item.values[column.name] = oldValue;
+                throw new Error('Failed to update item');
+            }
+            
+        } catch (error) {
+            console.error('Error updating item value:', error);
+            this.showError('Failed to update item: ' + error.message);
+            // Reload to restore correct state
+            await this.loadItems();
+        }
+    }
+
+    showAddItemModal() {
+        if (!this.currentList) {
+            this.showError('Please select a list first');
+            return;
+        }
+        
+        // Reset form
+        document.getElementById('itemTitle').value = '';
+        this.showModal('addItemModal');
+        // Focus on the title input
+        setTimeout(() => {
+            document.getElementById('itemTitle').focus();
+        }, 100);
+    }
+
+    showAddColumnModal() {
+        if (!this.currentList) {
+            this.showError('Please select a list first');
+            return;
+        }
+        
+        // Reset form
+        document.getElementById('customColumnName').value = '';
+        document.getElementById('customColumnName').style.display = 'none';
+        document.querySelectorAll('.column-type-btn').forEach(btn => {
+            btn.classList.remove('selected');
+        });
+        this.showModal('addColumnModal');
+    }
+
+    selectColumnType(button) {
+        document.querySelectorAll('.column-type-btn').forEach(btn => {
+            btn.classList.remove('selected');
+        });
+        button.classList.add('selected');
+        
+        const customNameInput = document.getElementById('customColumnName');
+        if (button.dataset.type === 'custom') {
+            customNameInput.style.display = 'block';
+            customNameInput.required = true;
+            customNameInput.focus();
+        } else {
+            customNameInput.style.display = 'none';
+            customNameInput.required = false;
+        }
+    }
+
+    async addItem() {
+        const title = document.getElementById('itemTitle').value.trim();
+        
+        if (!title) {
+            this.showError('Please enter an item title');
+            document.getElementById('itemTitle').focus();
+            return;
+        }
+
+        if (title.length > 200) {
+            this.showError('Item title must be 200 characters or less');
+            document.getElementById('itemTitle').focus();
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/lists/${this.currentList.id}/items`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ title })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to add item');
+            }
+
+            await this.loadItems();
+            await this.loadLists(); // Update item counts
+            this.closeModal(document.getElementById('addItemModal'));
+            this.showSuccess('Item added successfully!');
+        } catch (error) {
+            console.error('Error adding item:', error);
+            this.showError('Failed to add item: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    async addColumn() {
+        const selectedType = document.querySelector('.column-type-btn.selected');
+        
+        if (!selectedType) {
+            this.showError('Please select a column type');
+            return;
+        }
+
+        const type = selectedType.dataset.type;
+        let name;
+        
+        if (type === 'custom') {
+            name = document.getElementById('customColumnName').value.trim();
+            if (!name) {
+                this.showError('Please enter a custom column name');
+                document.getElementById('customColumnName').focus();
+                return;
+            }
+            if (name.length > 100) {
+                this.showError('Column name must be 100 characters or less');
+                document.getElementById('customColumnName').focus();
+                return;
+            }
+        } else {
+            name = selectedType.textContent.trim();
+        }
+
+        // Check if column already exists
+        if (this.columns.some(col => col.name.toLowerCase() === name.toLowerCase())) {
+            this.showError('A column with this name already exists in this list');
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/lists/${this.currentList.id}/columns`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ name, type })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to add column');
+            }
+
+            await this.loadColumns();
+            await this.loadItems();
+            this.closeModal(document.getElementById('addColumnModal'));
+            this.showSuccess('Column added successfully!');
+        } catch (error) {
+            console.error('Error adding column:', error);
+            this.showError('Failed to add column: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    async deleteColumn(columnId) {
+        const column = this.columns.find(col => col.id === columnId);
+        if (!column) return;
+
+        const confirmMessage = `Are you sure you want to delete the "${column.name}" column?\n\nThis will permanently delete all data in this column for all items.\n\nThis action cannot be undone.`;
+        
+        if (!confirm(confirmMessage)) {
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/columns/${columnId}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) throw new Error('Failed to delete column');
+
+            await this.loadColumns();
+            await this.loadItems();
+            this.showSuccess('Column deleted successfully!');
+        } catch (error) {
+            console.error('Error deleting column:', error);
+            this.showError('Failed to delete column: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    async deleteItem(itemId) {
+        const item = this.items.find(i => i.id === itemId);
+        if (!item) return;
+
+        if (!confirm(`Are you sure you want to delete "${item.title}"?\n\nThis action cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/items/${itemId}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) throw new Error('Failed to delete item');
+
+            await this.loadItems();
+            await this.loadLists(); // Update item counts
+            this.showSuccess('Item deleted successfully!');
+        } catch (error) {
+            console.error('Error deleting item:', error);
+            this.showError('Failed to delete item: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    async moveItem(itemId, targetListId) {
+        if (!targetListId) return;
+
+        const item = this.items.find(i => i.id === itemId);
+        const targetList = this.lists.find(l => l.id == targetListId);
+        
+        if (!item || !targetList) return;
+
+        if (!confirm(`Move "${item.title}" to "${targetList.name}"?\n\nNote: Custom column data will be lost if the target list has different columns.`)) {
+            return;
+        }
+
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/items/${itemId}/move`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ list_id: parseInt(targetListId) })
+            });
+
+            if (!response.ok) throw new Error('Failed to move item');
+
+            await this.loadItems();
+            await this.loadLists(); // Update item counts
+            this.showSuccess(`Item moved to "${targetList.name}" successfully!`);
+        } catch (error) {
+            console.error('Error moving item:', error);
+            this.showError('Failed to move item: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
+    }
+
+    showModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.classList.add('show');
+        // Prevent body scroll when modal is open
+        document.body.style.overflow = 'hidden';
+    }
+
+    closeModal(modal) {
+        modal.classList.remove('show');
+        // Restore body scroll
+        document.body.style.overflow = '';
+    }
+
+    showMainContent() {
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('mainContent').style.display = 'block';
+    }
+
+    showEmptyState() {
+        document.getElementById('emptyState').style.display = 'block';
+        document.getElementById('mainContent').style.display = 'none';
+    }
+
+    showError(message) {
+        this.showNotification(message, 'error');
+        console.error('App Error:', message);
+    }
+
+    showSuccess(message) {
+        this.showNotification(message, 'success');
+        console.log('App Success:', message);
+    }
+
+    showNotification(message, type) {
+        // Remove existing notifications
+        document.querySelectorAll('.notification').forEach(notification => {
+            notification.remove();
+        });
+
+        const notification = document.createElement('div');
+        notification.className = `notification ${type === 'error' ? 'error-message' : 'success-message'}`;
+        notification.textContent = message;
+
+        document.body.appendChild(notification);
+
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            notification.remove();
+        }, 5000);
+
+        // Click to dismiss
+        notification.addEventListener('click', () => {
+            notification.remove();
+        });
+    }
+
+    escapeHtml(text) {
+        if (typeof text !== 'string') return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Utility method for debugging
+    getAppState() {
+        return {
+            currentList: this.currentList,
+            lists: this.lists,
+            columns: this.columns,
+            items: this.items,
+            isLoading: this.isLoading
+        };
+    }
+}
+
+// Initialize app when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('DOM loaded, initializing Pile of Fame app...');
+    window.app = new PileOfFameApp();
+    
+    // Make app state available for debugging
+    window.getAppState = () => window.app.getAppState();
+});
+
+// Handle app errors
+window.addEventListener('error', (event) => {
+    console.error('Unhandled error:', event.error);
+    if (window.app) {
+        window.app.showError('An unexpected error occurred. Please try refreshing the application.');
+    }
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+    console.error('Unhandled promise rejection:', event.reason);
+    if (window.app) {
+        window.app.showError('An unexpected error occurred. Please try refreshing the application.');
+    }
+});

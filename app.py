@@ -1,0 +1,386 @@
+import os
+import sqlite3
+from flask import Flask, render_template, request, jsonify
+from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime
+import json
+
+app = Flask(__name__)
+
+# Database configuration
+database_path = os.path.join(os.getcwd(), 'pile_of_fame.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{database_path}'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db = SQLAlchemy(app)
+
+# Database Models
+class List(db.Model):
+    __tablename__ = 'lists'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False, unique=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    columns = db.relationship('Column', backref='list', lazy=True, cascade='all, delete-orphan')
+    items = db.relationship('Item', backref='list', lazy=True, cascade='all, delete-orphan')
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'created_at': self.created_at.isoformat(),
+            'item_count': len(self.items)
+        }
+    
+    def __repr__(self):
+        return f'<List {self.name}>'
+
+class Column(db.Model):
+    __tablename__ = 'columns'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    type = db.Column(db.String(50), nullable=False)  # rating, status, playtime, date, comments, custom
+    options = db.Column(db.Text)  # JSON string for column-specific options
+    list_id = db.Column(db.Integer, db.ForeignKey('lists.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    values = db.relationship('ItemValue', backref='column', lazy=True, cascade='all, delete-orphan')
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'type': self.type,
+            'options': json.loads(self.options) if self.options else None
+        }
+    
+    def __repr__(self):
+        return f'<Column {self.name} ({self.type})>'
+
+class Item(db.Model):
+    __tablename__ = 'items'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    list_id = db.Column(db.Integer, db.ForeignKey('lists.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    values = db.relationship('ItemValue', backref='item', lazy=True, cascade='all, delete-orphan')
+    
+    def to_dict(self):
+        values_dict = {}
+        for value in self.values:
+            values_dict[value.column.name] = value.value
+        
+        return {
+            'id': self.id,
+            'title': self.title,
+            'created_at': self.created_at.isoformat(),
+            'values': values_dict
+        }
+    
+    def __repr__(self):
+        return f'<Item {self.title}>'
+
+class ItemValue(db.Model):
+    __tablename__ = 'item_values'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    item_id = db.Column(db.Integer, db.ForeignKey('items.id'), nullable=False)
+    column_id = db.Column(db.Integer, db.ForeignKey('columns.id'), nullable=False)
+    value = db.Column(db.Text)  # Store all values as text, convert as needed
+    
+    # Unique constraint to prevent duplicate values for same item/column
+    __table_args__ = (db.UniqueConstraint('item_id', 'column_id', name='_item_column_uc'),)
+    
+    def __repr__(self):
+        return f'<ItemValue {self.value}>'
+
+# Initialize database
+@app.before_first_request
+def create_tables():
+    db.create_all()
+    print("Database tables created successfully")
+
+@app.route('/')
+def index():
+    """Serve the main application page"""
+    return render_template('index.html')
+
+# Lists API
+@app.route('/api/lists', methods=['GET'])
+def get_lists():
+    """Get all lists with their item counts"""
+    try:
+        lists = List.query.order_by(List.created_at.desc()).all()
+        return jsonify([list_obj.to_dict() for list_obj in lists])
+    except Exception as e:
+        app.logger.error(f"Error getting lists: {str(e)}")
+        return jsonify({'error': 'Failed to retrieve lists'}), 500
+
+@app.route('/api/lists', methods=['POST'])
+def create_list():
+    """Create a new list"""
+    try:
+        data = request.get_json()
+        if not data or not data.get('name'):
+            return jsonify({'error': 'List name is required'}), 400
+        
+        name = data['name'].strip()
+        if not name:
+            return jsonify({'error': 'List name cannot be empty'}), 400
+        
+        # Check if list name already exists
+        existing_list = List.query.filter_by(name=name).first()
+        if existing_list:
+            return jsonify({'error': 'List name already exists'}), 400
+        
+        new_list = List(name=name)
+        db.session.add(new_list)
+        db.session.commit()
+        
+        return jsonify(new_list.to_dict()), 201
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error creating list: {str(e)}")
+        return jsonify({'error': 'Failed to create list'}), 500
+
+@app.route('/api/lists/<int:list_id>', methods=['DELETE'])
+def delete_list(list_id):
+    """Delete a list and all its associated data"""
+    try:
+        list_obj = List.query.get_or_404(list_id)
+        db.session.delete(list_obj)
+        db.session.commit()
+        return jsonify({'message': 'List deleted successfully'})
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error deleting list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to delete list'}), 500
+
+# Columns API
+@app.route('/api/lists/<int:list_id>/columns', methods=['GET'])
+def get_columns(list_id):
+    """Get all columns for a specific list"""
+    try:
+        # Verify list exists
+        List.query.get_or_404(list_id)
+        
+        columns = Column.query.filter_by(list_id=list_id).order_by(Column.created_at).all()
+        return jsonify([col.to_dict() for col in columns])
+    except Exception as e:
+        app.logger.error(f"Error getting columns for list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to retrieve columns'}), 500
+
+@app.route('/api/lists/<int:list_id>/columns', methods=['POST'])
+def create_column(list_id):
+    """Create a new column for a list"""
+    try:
+        data = request.get_json()
+        if not data or not data.get('name') or not data.get('type'):
+            return jsonify({'error': 'Column name and type are required'}), 400
+        
+        # Validate list exists
+        List.query.get_or_404(list_id)
+        
+        name = data['name'].strip()
+        column_type = data['type'].strip()
+        
+        if not name:
+            return jsonify({'error': 'Column name cannot be empty'}), 400
+        
+        # Check if column name already exists in this list
+        existing_column = Column.query.filter_by(list_id=list_id, name=name).first()
+        if existing_column:
+            return jsonify({'error': 'Column name already exists in this list'}), 400
+        
+        # Validate column type
+        valid_types = ['rating', 'status', 'playtime', 'date', 'comments', 'custom']
+        if column_type not in valid_types:
+            return jsonify({'error': f'Invalid column type. Must be one of: {", ".join(valid_types)}'}), 400
+        
+        new_column = Column(
+            name=name,
+            type=column_type,
+            list_id=list_id,
+            options=json.dumps(data.get('options')) if data.get('options') else None
+        )
+        db.session.add(new_column)
+        db.session.commit()
+        
+        return jsonify(new_column.to_dict()), 201
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error creating column for list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to create column'}), 500
+
+@app.route('/api/columns/<int:column_id>', methods=['DELETE'])
+def delete_column(column_id):
+    """Delete a column and all its associated values"""
+    try:
+        column = Column.query.get_or_404(column_id)
+        db.session.delete(column)
+        db.session.commit()
+        return jsonify({'message': 'Column deleted successfully'})
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error deleting column {column_id}: {str(e)}")
+        return jsonify({'error': 'Failed to delete column'}), 500
+
+# Items API
+@app.route('/api/lists/<int:list_id>/items', methods=['GET'])
+def get_items(list_id):
+    """Get all items for a specific list with their values"""
+    try:
+        # Verify list exists
+        List.query.get_or_404(list_id)
+        
+        items = Item.query.filter_by(list_id=list_id).order_by(Item.created_at.desc()).all()
+        return jsonify([item.to_dict() for item in items])
+    except Exception as e:
+        app.logger.error(f"Error getting items for list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to retrieve items'}), 500
+
+@app.route('/api/lists/<int:list_id>/items', methods=['POST'])
+def create_item(list_id):
+    """Create a new item in a list"""
+    try:
+        data = request.get_json()
+        if not data or not data.get('title'):
+            return jsonify({'error': 'Item title is required'}), 400
+        
+        # Validate list exists
+        List.query.get_or_404(list_id)
+        
+        title = data['title'].strip()
+        if not title:
+            return jsonify({'error': 'Item title cannot be empty'}), 400
+        
+        new_item = Item(title=title, list_id=list_id)
+        db.session.add(new_item)
+        db.session.flush()  # To get the item ID
+        
+        # Add values for columns if provided
+        if 'values' in data and data['values']:
+            columns = Column.query.filter_by(list_id=list_id).all()
+            column_map = {col.name: col for col in columns}
+            
+            for column_name, value in data['values'].items():
+                if column_name in column_map and value is not None and str(value).strip():
+                    item_value = ItemValue(
+                        item_id=new_item.id,
+                        column_id=column_map[column_name].id,
+                        value=str(value).strip()
+                    )
+                    db.session.add(item_value)
+        
+        db.session.commit()
+        
+        return jsonify(new_item.to_dict()), 201
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error creating item for list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to create item'}), 500
+
+@app.route('/api/items/<int:item_id>', methods=['PUT'])
+def update_item(item_id):
+    """Update an item's title and/or values"""
+    try:
+        data = request.get_json()
+        item = Item.query.get_or_404(item_id)
+        
+        if 'title' in data:
+            title = data['title'].strip()
+            if not title:
+                return jsonify({'error': 'Item title cannot be empty'}), 400
+            item.title = title
+        
+        if 'values' in data:
+            # Get all columns for this list
+            columns = Column.query.filter_by(list_id=item.list_id).all()
+            column_map = {col.name: col for col in columns}
+            
+            # Remove existing values for this item
+            ItemValue.query.filter_by(item_id=item.id).delete()
+            
+            # Add new values
+            for column_name, value in data['values'].items():
+                if column_name in column_map and value is not None and str(value).strip():
+                    item_value = ItemValue(
+                        item_id=item.id,
+                        column_id=column_map[column_name].id,
+                        value=str(value).strip()
+                    )
+                    db.session.add(item_value)
+        
+        db.session.commit()
+        return jsonify(item.to_dict())
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error updating item {item_id}: {str(e)}")
+        return jsonify({'error': 'Failed to update item'}), 500
+
+@app.route('/api/items/<int:item_id>', methods=['DELETE'])
+def delete_item(item_id):
+    """Delete an item and all its values"""
+    try:
+        item = Item.query.get_or_404(item_id)
+        db.session.delete(item)
+        db.session.commit()
+        return jsonify({'message': 'Item deleted successfully'})
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error deleting item {item_id}: {str(e)}")
+        return jsonify({'error': 'Failed to delete item'}), 500
+
+@app.route('/api/items/<int:item_id>/move', methods=['POST'])
+def move_item(item_id):
+    """Move an item to a different list"""
+    try:
+        data = request.get_json()
+        if not data or 'list_id' not in data:
+            return jsonify({'error': 'Target list ID is required'}), 400
+        
+        item = Item.query.get_or_404(item_id)
+        target_list = List.query.get_or_404(data['list_id'])
+        
+        # Update item's list
+        item.list_id = target_list.id
+        
+        # Remove all item values (columns might be different in target list)
+        ItemValue.query.filter_by(item_id=item.id).delete()
+        
+        db.session.commit()
+        return jsonify({'message': 'Item moved successfully'})
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error moving item {item_id}: {str(e)}")
+        return jsonify({'error': 'Failed to move item'}), 500
+
+# Error handlers
+@app.errorhandler(404)
+def not_found(error):
+    if request.path.startswith('/api/'):
+        return jsonify({'error': 'Resource not found'}), 404
+    return render_template('index.html')  # Serve main app for any non-API 404s
+
+@app.errorhandler(500)
+def internal_error(error):
+    db.session.rollback()
+    app.logger.error(f"Internal server error: {str(error)}")
+    return jsonify({'error': 'Internal server error'}), 500
+
+if __name__ == '__main__':
+    # Ensure database is created
+    with app.app_context():
+        db.create_all()
+        print("Database initialized successfully")
+    
+    print("Starting Pile of Fame server...")
+    print("Application will be available at http://localhost:5000")
+    app.run(host='0.0.0.0', port=5000, debug=False)
