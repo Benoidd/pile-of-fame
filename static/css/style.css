@@ -1154,84 +1154,150 @@ body {
 }
 
 @media (max-width: 480px) {
+    /* Reduce overall scaling for iPhone mini */
+    body {
+        font-size: 14px;
+    }
+    
     .mobile-sidebar-toggle {
-        top: 15px;
-        left: 15px;
-        padding: 10px;
+        top: 10px;
+        left: 10px;
+        padding: 8px;
+        font-size: 1rem;
     }
     
     .main-header {
-        padding: 8px 15px 8px 60px;
+        padding: 6px 12px 6px 50px;
         min-height: auto;
     }
     
     .compact-header {
-        padding: 6px 15px 6px 60px;
-        min-height: 45px;
+        padding: 4px 12px 4px 50px;
+        min-height: 40px;
     }
     
     .compact-header .header-content {
-        gap: 10px;
+        gap: 8px;
     }
     
     .compact-header .main-title {
-        max-width: 170px;
-        font-size: 0.95rem;
+        max-width: 140px;
+        font-size: 0.85rem;
     }
     
     .btn-compact {
-        padding: 6px 10px;
-        font-size: 0.8rem;
+        padding: 4px 6px;
+        font-size: 0.7rem;
     }
     
     .main-title {
-        font-size: 1.2rem;
-        margin-bottom: 3px;
+        font-size: 1rem;
+        margin-bottom: 2px;
     }
     
-    /* .list-info no longer used - count is now part of title */
-    
+    /* Reduce content padding */
     .content-area {
-        padding: 10px 15px;
-        height: calc(100vh - 160px);
+        padding: 8px 12px;
+        height: calc(100vh - 130px);
     }
     
     .compact-header + .content-area {
-        height: calc(100vh - 140px);
+        height: calc(100vh - 110px);
     }
     
+    /* More compact table */
+    .items-table {
+        font-size: 0.75rem;
+    }
+    
+    .items-table th,
+    .items-table td {
+        padding: 6px 8px;
+    }
+    
+    /* Compact modal */
     .modal-content {
-        padding: 20px;
-        margin: 10px;
-        max-height: calc(100vh - 20px);
+        padding: 15px;
+        margin: 5px;
+        max-height: calc(100vh - 10px);
     }
     
-    .main-title {
-        font-size: 1.4rem;
+    .modal-header h3 {
+        font-size: 1.1rem;
     }
     
+    /* Smaller form elements */
     .btn {
-        padding: 14px 18px;
+        padding: 10px 14px;
+        font-size: 0.9rem;
     }
     
-    /* Compact action buttons on mobile */
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 12px;
+        font-size: 14px;
+    }
+    
+    /* Ultra compact action buttons on mobile */
     .compact-header .main-actions {
-        gap: 4px;
+        gap: 3px;
         flex-wrap: nowrap;
     }
     
     .compact-header .main-actions .btn-compact {
-        padding: 5px 8px;
-        font-size: 0.75rem;
+        padding: 3px 5px;
+        font-size: 0.65rem;
         min-width: 0;
     }
     
     .compact-header .main-actions .btn-compact span {
-        font-size: 0.8rem;
+        font-size: 0.7rem;
     }
     
     .compact-header .main-title-section {
-        margin-left: 10px;
+        margin-left: 8px;
+    }
+    
+    /* Sidebar adjustments */
+    .sidebar-header {
+        padding: 15px;
+    }
+    
+    .app-title {
+        font-size: 1.1rem;
+    }
+    
+    .app-subtitle {
+        font-size: 0.75rem;
+    }
+    
+    .sidebar-content {
+        padding: 15px;
+    }
+    
+    /* Lists container more compact */
+    .list-item {
+        padding: 8px 12px;
+    }
+    
+    .list-name {
+        font-size: 0.9rem;
+    }
+    
+    .list-stats {
+        font-size: 0.7rem;
+    }
+    
+    /* New list form compact */
+    .new-list-input {
+        padding: 8px;
+        font-size: 0.9rem;
+    }
+    
+    .new-list-color {
+        width: 32px;
+        height: 32px;
     }
     
     .action-buttons {
@@ -1455,5 +1521,102 @@ body {
     
     .features-container {
         max-height: 70vh;
+    }
+}
+
+/* Additional optimizations for iPhone mini and very small screens */
+@media (max-width: 480px) {
+    /* Ultra compact features for very small screens */
+    .feature-card {
+        padding: 12px;
+    }
+    
+    .feature-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 1.2rem;
+    }
+    
+    .feature-name {
+        font-size: 0.9rem;
+    }
+    
+    .feature-description {
+        font-size: 0.8rem;
+    }
+    
+    /* Better table scrolling on small screens */
+    .items-table-container {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    /* Smaller empty state */
+    .empty-state {
+        padding: 30px 15px;
+    }
+    
+    .empty-state-icon {
+        font-size: 2.5rem;
+    }
+    
+    .empty-state h3 {
+        font-size: 1.2rem;
+    }
+    
+    .empty-state p {
+        font-size: 0.9rem;
+    }
+    
+    /* More compact column type buttons */
+    .column-type-btn {
+        padding: 12px;
+        font-size: 0.9rem;
+    }
+    
+    /* Smaller notification */
+    .notification {
+        font-size: 0.85rem;
+        padding: 10px 15px;
+    }
+}
+
+/* Extra small screens (iPhone mini landscape) */
+@media (max-width: 375px) and (max-height: 667px) {
+    body {
+        font-size: 13px;
+    }
+    
+    .compact-header {
+        min-height: 35px;
+        padding: 3px 10px 3px 45px;
+    }
+    
+    .compact-header .main-actions .btn-compact {
+        padding: 2px 4px;
+        font-size: 0.6rem;
+    }
+    
+    .compact-header .main-actions .btn-compact span {
+        font-size: 0.65rem;
+    }
+    
+    .compact-header .main-title {
+        font-size: 0.8rem;
+        max-width: 120px;
+    }
+    
+    .content-area {
+        padding: 6px 10px;
+        height: calc(100vh - 105px);
+    }
+    
+    .items-table {
+        font-size: 0.7rem;
+    }
+    
+    .items-table th,
+    .items-table td {
+        padding: 4px 6px;
     }
 }
