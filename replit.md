@@ -4,6 +4,8 @@
 
 Pile of Fame is a desktop application for tracking entertainment media like games, movies, books, and TV shows. It allows users to create customizable lists with various column types including ratings, completion status, playtime, dates, and comments. The application provides a local, offline-first experience for organizing and managing personal media collections with a modern, desktop-friendly interface.
 
+**New Feature**: Smart Features System - Users can access powerful features like combined playtime calculation, sorting by rating/date, status overviews, rating distributions, and completion timelines. Features are dynamically available based on the column types in each list.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.

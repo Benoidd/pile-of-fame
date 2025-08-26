@@ -95,6 +95,9 @@
                                 <button id="addColumnBtn" class="btn btn-secondary btn-compact">
                                     <span>📊</span> Add Column
                                 </button>
+                                <button id="featuresBtn" class="btn btn-primary btn-compact">
+                                    <span>⚡</span> Features
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -195,6 +198,22 @@
                     <button type="submit" class="btn btn-primary">Add Column</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Features Modal -->
+    <div id="featuresModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚡ List Features</h3>
+                <button type="button" class="close" onclick="app.closeFeaturesModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Choose from available features for your list. Some features require specific column types.</p>
+                <div id="featuresContainer" class="features-container">
+                    <!-- Features will be populated here -->
+                </div>
+            </div>
         </div>
     </div>
 

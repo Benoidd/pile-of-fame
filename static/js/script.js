@@ -5,7 +5,61 @@ class PileOfFameApp {
         this.columns = [];
         this.items = [];
         this.isLoading = false;
+        this.initializeFeatures();
         this.init();
+    }
+
+    initializeFeatures() {
+        this.features = [
+            {
+                id: 'combined_time',
+                name: 'Combined Playtime',
+                description: 'Shows total time spent across all items in the list',
+                icon: '⏱️',
+                requires: ['playtime'],
+                category: 'analytics'
+            },
+            {
+                id: 'sort_by_rating',
+                name: 'Sort by Rating',
+                description: 'Sort all items by their rating (highest first)',
+                icon: '⭐',
+                requires: ['rating'],
+                category: 'sorting'
+            },
+            {
+                id: 'sort_by_date',
+                name: 'Sort by Date',
+                description: 'Sort all items by completion date (newest first)',
+                icon: '📅',
+                requires: ['date'],
+                category: 'sorting'
+            },
+            {
+                id: 'status_overview',
+                name: 'Status Overview',
+                description: 'Shows breakdown of completion status across your list',
+                icon: '📊',
+                requires: ['status'],
+                category: 'analytics'
+            },
+            {
+                id: 'rating_distribution',
+                name: 'Rating Distribution',
+                description: 'Shows how you distribute your ratings',
+                icon: '📈',
+                requires: ['rating'],
+                category: 'analytics'
+            },
+            {
+                id: 'completion_timeline',
+                name: 'Completion Timeline',
+                description: 'View your completion progress over time',
+                icon: '📋',
+                requires: ['date'],
+                category: 'analytics'
+            }
+        ];
     }
 
     async init() {
@@ -84,6 +138,10 @@ class PileOfFameApp {
 
         document.getElementById('addColumnBtn').addEventListener('click', () => {
             this.showAddColumnModal();
+        });
+
+        document.getElementById('featuresBtn').addEventListener('click', () => {
+            this.showFeaturesModal();
         });
 
         // Modal close buttons
@@ -995,6 +1053,234 @@ class PileOfFameApp {
         return div.innerHTML;
     }
 
+    // Features System
+    showFeaturesModal() {
+        if (!this.currentList) {
+            this.showError('Please select a list first');
+            return;
+        }
+        
+        this.renderFeaturesModal();
+        document.getElementById('featuresModal').style.display = 'block';
+    }
+
+    closeFeaturesModal() {
+        document.getElementById('featuresModal').style.display = 'none';
+    }
+
+    renderFeaturesModal() {
+        const container = document.getElementById('featuresContainer');
+        const availableColumnTypes = this.columns.map(col => col.type);
+        
+        // Group features by category
+        const featuresByCategory = this.features.reduce((acc, feature) => {
+            if (!acc[feature.category]) {
+                acc[feature.category] = [];
+            }
+            acc[feature.category].push(feature);
+            return acc;
+        }, {});
+
+        let html = '';
+        
+        Object.entries(featuresByCategory).forEach(([category, features]) => {
+            html += `
+                <div class="feature-category">
+                    <h4 class="feature-category-title">${category.charAt(0).toUpperCase() + category.slice(1)}</h4>
+                    <div class="feature-grid">
+            `;
+            
+            features.forEach(feature => {
+                const isAvailable = feature.requires.every(req => availableColumnTypes.includes(req));
+                const missingColumns = feature.requires.filter(req => !availableColumnTypes.includes(req));
+                
+                html += `
+                    <div class="feature-card ${isAvailable ? 'available' : 'unavailable'}">
+                        <div class="feature-header">
+                            <span class="feature-icon">${feature.icon}</span>
+                            <h5 class="feature-name">${feature.name}</h5>
+                        </div>
+                        <p class="feature-description">${feature.description}</p>
+                        ${isAvailable ? 
+                            `<button class="btn btn-primary btn-sm" onclick="app.executeFeature('${feature.id}')">Use Feature</button>` :
+                            `<div class="feature-requirements">
+                                <p class="missing-columns">Missing columns: ${missingColumns.map(col => this.getColumnTypeLabel(col)).join(', ')}</p>
+                                <p class="requirement-hint">Add these column types to use this feature</p>
+                            </div>`
+                        }
+                    </div>
+                `;
+            });
+            
+            html += `
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+    }
+
+    executeFeature(featureId) {
+        const feature = this.features.find(f => f.id === featureId);
+        if (!feature) return;
+
+        switch (featureId) {
+            case 'combined_time':
+                this.showCombinedTime();
+                break;
+            case 'sort_by_rating':
+                this.sortByRating();
+                break;
+            case 'sort_by_date':
+                this.sortByDate();
+                break;
+            case 'status_overview':
+                this.showStatusOverview();
+                break;
+            case 'rating_distribution':
+                this.showRatingDistribution();
+                break;
+            case 'completion_timeline':
+                this.showCompletionTimeline();
+                break;
+            default:
+                this.showError('Feature not implemented yet');
+        }
+        
+        this.closeFeaturesModal();
+    }
+
+    showCombinedTime() {
+        const playtimeColumn = this.columns.find(col => col.type === 'playtime');
+        if (!playtimeColumn) return;
+
+        let totalMinutes = 0;
+        this.items.forEach(item => {
+            const playtime = item.values[playtimeColumn.name];
+            if (playtime) {
+                const minutes = this.parsePlaytime(playtime);
+                totalMinutes += minutes;
+            }
+        });
+
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = totalMinutes % 60;
+        const timeString = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+        
+        this.showNotification(`Total playtime: ${timeString} across ${this.items.length} items`, 'success');
+    }
+
+    parsePlaytime(playtime) {
+        if (!playtime) return 0;
+        const matches = playtime.match(/(\d+)h?\s*(\d+)?m?/);
+        if (matches) {
+            const hours = parseInt(matches[1]) || 0;
+            const minutes = parseInt(matches[2]) || 0;
+            return (hours * 60) + minutes;
+        }
+        return parseInt(playtime) || 0;
+    }
+
+    sortByRating() {
+        const ratingColumn = this.columns.find(col => col.type === 'rating');
+        if (!ratingColumn) return;
+
+        this.items.sort((a, b) => {
+            const ratingA = parseInt(a.values[ratingColumn.name]) || 0;
+            const ratingB = parseInt(b.values[ratingColumn.name]) || 0;
+            return ratingB - ratingA; // Highest first
+        });
+
+        this.renderItemsTable();
+        this.showNotification('List sorted by rating (highest first)', 'success');
+    }
+
+    sortByDate() {
+        const dateColumn = this.columns.find(col => col.type === 'date');
+        if (!dateColumn) return;
+
+        this.items.sort((a, b) => {
+            const dateA = new Date(a.values[dateColumn.name] || '1900-01-01');
+            const dateB = new Date(b.values[dateColumn.name] || '1900-01-01');
+            return dateB - dateA; // Newest first
+        });
+
+        this.renderItemsTable();
+        this.showNotification('List sorted by completion date (newest first)', 'success');
+    }
+
+    showStatusOverview() {
+        const statusColumn = this.columns.find(col => col.type === 'status');
+        if (!statusColumn) return;
+
+        const statusCount = {};
+        this.items.forEach(item => {
+            const status = item.values[statusColumn.name] || 'Not Set';
+            statusCount[status] = (statusCount[status] || 0) + 1;
+        });
+
+        let message = 'Status Overview:\n';
+        Object.entries(statusCount).forEach(([status, count]) => {
+            message += `${status}: ${count} items\n`;
+        });
+
+        alert(message); // Using alert for now, could be enhanced with a proper modal
+    }
+
+    showRatingDistribution() {
+        const ratingColumn = this.columns.find(col => col.type === 'rating');
+        if (!ratingColumn) return;
+
+        const ratingCount = {};
+        for (let i = 1; i <= 10; i++) {
+            ratingCount[i] = 0;
+        }
+
+        this.items.forEach(item => {
+            const rating = parseInt(item.values[ratingColumn.name]);
+            if (rating >= 1 && rating <= 10) {
+                ratingCount[rating]++;
+            }
+        });
+
+        let message = 'Rating Distribution:\n';
+        for (let i = 10; i >= 1; i--) {
+            const count = ratingCount[i];
+            if (count > 0) {
+                message += `${i}/10: ${count} items ${'★'.repeat(Math.min(count, 10))}\n`;
+            }
+        }
+
+        alert(message); // Using alert for now, could be enhanced with a proper modal
+    }
+
+    showCompletionTimeline() {
+        const dateColumn = this.columns.find(col => col.type === 'date');
+        if (!dateColumn) return;
+
+        const itemsByMonth = {};
+        this.items.forEach(item => {
+            const date = item.values[dateColumn.name];
+            if (date) {
+                const monthKey = new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
+                if (!itemsByMonth[monthKey]) {
+                    itemsByMonth[monthKey] = [];
+                }
+                itemsByMonth[monthKey].push(item.title);
+            }
+        });
+
+        let message = 'Completion Timeline:\n';
+        Object.entries(itemsByMonth)
+            .sort(([a], [b]) => new Date(a) - new Date(b))
+            .forEach(([month, items]) => {
+                message += `${month}: ${items.length} items\n`;
+            });
+
+        alert(message); // Using alert for now, could be enhanced with a proper modal
+    }
+
     // Utility method for debugging
     getAppState() {
         return {
@@ -1002,7 +1288,8 @@ class PileOfFameApp {
             lists: this.lists,
             columns: this.columns,
             items: this.items,
-            isLoading: this.isLoading
+            isLoading: this.isLoading,
+            features: this.features
         };
     }
 }
