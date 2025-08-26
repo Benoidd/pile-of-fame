@@ -402,9 +402,18 @@ body {
     white-space: nowrap;
 }
 
-.compact-header .main-title-section {
+.compact-header .main-actions {
+    display: flex;
+    gap: 8px;
     flex-shrink: 0;
+    order: 1;
+}
+
+.compact-header .main-title-section {
+    flex: 1;
     min-width: 0;
+    order: 2;
+    margin-left: 15px;
 }
 
 .compact-header .main-title {
@@ -413,22 +422,21 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 200px;
+    max-width: none;
 }
 
 /* .list-info no longer used - count is now part of title */
 
-.compact-header .main-actions {
-    display: flex;
-    gap: 10px;
-    flex-shrink: 0;
-}
-
 .btn-compact {
-    padding: 8px 12px;
-    font-size: 0.85rem;
+    padding: 6px 10px;
+    font-size: 0.8rem;
     white-space: nowrap;
     min-width: auto;
+    gap: 5px;
+}
+
+.btn-compact span {
+    font-size: 0.9rem;
 }
 
 .main-title-section {
@@ -1206,18 +1214,24 @@ body {
         padding: 14px 18px;
     }
     
-    /* Stack action buttons vertically on very small screens */
-    .main-actions {
-        flex-direction: row;
-        justify-content: space-between;
-        gap: 8px;
+    /* Compact action buttons on mobile */
+    .compact-header .main-actions {
+        gap: 4px;
+        flex-wrap: nowrap;
     }
     
-    .main-actions .btn {
-        flex: 1;
-        padding: 10px 8px;
-        font-size: 0.85rem;
-        white-space: nowrap;
+    .compact-header .main-actions .btn-compact {
+        padding: 5px 8px;
+        font-size: 0.75rem;
+        min-width: 0;
+    }
+    
+    .compact-header .main-actions .btn-compact span {
+        font-size: 0.8rem;
+    }
+    
+    .compact-header .main-title-section {
+        margin-left: 10px;
     }
     
     .action-buttons {
