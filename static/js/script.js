@@ -62,6 +62,14 @@ class PileOfFameApp {
         document.body.style.overflow = '';
     }
 
+    checkHeaderScrollable() {
+        const scrollContainer = document.querySelector('.header-scroll-container');
+        if (scrollContainer) {
+            const isScrollable = scrollContainer.scrollWidth > scrollContainer.clientWidth;
+            scrollContainer.classList.toggle('scrollable', isScrollable);
+        }
+    }
+
     setupEventListeners() {
         // New list form
         document.getElementById('newListForm').addEventListener('submit', (e) => {
@@ -114,6 +122,11 @@ class PileOfFameApp {
         // Mobile sidebar overlay
         document.getElementById('sidebarOverlay').addEventListener('click', () => {
             this.closeMobileSidebar();
+        });
+        
+        // Window resize listener for header scrollable check
+        window.addEventListener('resize', () => {
+            this.checkHeaderScrollable();
         });
 
         // Column type selection
@@ -348,6 +361,9 @@ class PileOfFameApp {
                 ]);
                 
                 this.showMainContent();
+                
+                // Check if header is scrollable after content is rendered
+                setTimeout(() => this.checkHeaderScrollable(), 100);
             }
         } catch (error) {
             console.error('Error selecting list:', error);
