@@ -433,7 +433,7 @@ class PileOfFameApp {
                     <tr>
                         ${headers.map(header => {
                             if (header === 'Title') {
-                                return `<th style="min-width: 200px;">${header}</th>`;
+                                return `<th style="min-width: 200px;">Title (${this.items.length})</th>`;
                             }
                             if (header === 'Actions') {
                                 return `<th style="min-width: 150px;">${header}</th>`;
