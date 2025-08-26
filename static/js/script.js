@@ -349,8 +349,8 @@ class PileOfFameApp {
             this.closeMobileSidebar();
             
             if (this.currentList) {
-                document.getElementById('currentListName').textContent = this.currentList.name;
-                document.getElementById('listInfo').textContent = `${this.currentList.item_count} items`;
+                document.getElementById('currentListName').textContent = `${this.currentList.name} (${this.currentList.item_count})`;
+                document.getElementById('listInfo').textContent = '';
                 
                 // Apply color theme to main header
                 this.applyListColorTheme(this.currentList.color_theme);
