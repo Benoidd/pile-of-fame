@@ -8,9 +8,17 @@
     <meta name="description" content="Track your entertainment media with customizable lists and columns">
 </head>
 <body>
+    <!-- Mobile Sidebar Toggle -->
+    <button id="mobileSidebarToggle" class="mobile-sidebar-toggle" aria-label="Toggle Menu">
+        ☰
+    </button>
+    
+    <!-- Sidebar Overlay for Mobile -->
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    
     <div class="app-container">
         <!-- Sidebar -->
-        <div class="sidebar">
+        <div id="sidebar" class="sidebar">
             <div class="sidebar-header">
                 <div class="app-logo-section">
                     <img src="{{ url_for('static', filename='logo.png') }}" alt="Pile of Fame Logo" class="app-logo">
@@ -89,8 +97,10 @@
                 </div>
 
                 <div class="content-area">
-                    <div id="itemsTableContainer">
-                        <!-- Items table will be populated here -->
+                    <div class="items-table-container">
+                        <div id="itemsTableContainer">
+                            <!-- Items table will be populated here -->
+                        </div>
                     </div>
                 </div>
             </div>

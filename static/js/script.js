@@ -40,6 +40,28 @@ class PileOfFameApp {
         }
     }
 
+    toggleMobileSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        
+        if (sidebar.classList.contains('mobile-open')) {
+            this.closeMobileSidebar();
+        } else {
+            sidebar.classList.add('mobile-open');
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    closeMobileSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        
+        sidebar.classList.remove('mobile-open');
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
     setupEventListeners() {
         // New list form
         document.getElementById('newListForm').addEventListener('submit', (e) => {
@@ -82,6 +104,16 @@ class PileOfFameApp {
         // Theme toggle
         document.getElementById('themeToggle').addEventListener('click', () => {
             this.toggleTheme();
+        });
+
+        // Mobile sidebar toggle
+        document.getElementById('mobileSidebarToggle').addEventListener('click', () => {
+            this.toggleMobileSidebar();
+        });
+
+        // Mobile sidebar overlay
+        document.getElementById('sidebarOverlay').addEventListener('click', () => {
+            this.closeMobileSidebar();
         });
 
         // Column type selection
@@ -299,6 +331,9 @@ class PileOfFameApp {
             this.setLoading(true);
             this.currentList = this.lists.find(list => list.id === listId);
             this.renderLists();
+            
+            // Close mobile sidebar when list is selected
+            this.closeMobileSidebar();
             
             if (this.currentList) {
                 document.getElementById('currentListName').textContent = this.currentList.name;
