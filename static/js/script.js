@@ -5,6 +5,8 @@ class PileOfFameApp {
         this.columns = [];
         this.items = [];
         this.isLoading = false;
+        this.activeWidgets = [];
+        this.widgetsPanelOpen = false;
         this.initializeFeatures();
         this.init();
     }
@@ -17,7 +19,8 @@ class PileOfFameApp {
                 description: 'Shows total time spent across all items in the list',
                 icon: '⏱️',
                 requires: ['playtime'],
-                category: 'analytics'
+                category: 'analytics',
+                type: 'widget'
             },
             {
                 id: 'sort_by_rating',
@@ -25,7 +28,8 @@ class PileOfFameApp {
                 description: 'Sort all items by their rating (highest first)',
                 icon: '⭐',
                 requires: ['rating'],
-                category: 'sorting'
+                category: 'sorting',
+                type: 'action'
             },
             {
                 id: 'sort_by_date',
@@ -33,7 +37,8 @@ class PileOfFameApp {
                 description: 'Sort all items by completion date (newest first)',
                 icon: '📅',
                 requires: ['date'],
-                category: 'sorting'
+                category: 'sorting',
+                type: 'action'
             },
             {
                 id: 'status_overview',
@@ -41,7 +46,8 @@ class PileOfFameApp {
                 description: 'Shows breakdown of completion status across your list',
                 icon: '📊',
                 requires: ['status'],
-                category: 'analytics'
+                category: 'analytics',
+                type: 'widget'
             },
             {
                 id: 'rating_distribution',
@@ -49,7 +55,8 @@ class PileOfFameApp {
                 description: 'Shows how you distribute your ratings',
                 icon: '📈',
                 requires: ['rating'],
-                category: 'analytics'
+                category: 'analytics',
+                type: 'widget'
             },
             {
                 id: 'completion_timeline',
@@ -57,7 +64,8 @@ class PileOfFameApp {
                 description: 'View your completion progress over time',
                 icon: '📋',
                 requires: ['date'],
-                category: 'analytics'
+                category: 'analytics',
+                type: 'widget'
             }
         ];
     }
@@ -142,6 +150,14 @@ class PileOfFameApp {
 
         document.getElementById('featuresBtn').addEventListener('click', () => {
             this.showFeaturesModal();
+        });
+
+        document.getElementById('widgetsToggleBtn').addEventListener('click', () => {
+            this.toggleWidgetsPanel();
+        });
+
+        document.getElementById('closeWidgetsBtn').addEventListener('click', () => {
+            this.closeWidgetsPanel();
         });
 
         // Modal close buttons
@@ -672,6 +688,9 @@ class PileOfFameApp {
                 throw new Error('Failed to update item');
             }
             
+            // Update widgets when data changes
+            this.updateWidgets();
+            
         } catch (error) {
             console.error('Error updating item value:', error);
             this.showError('Failed to update item: ' + error.message);
@@ -829,6 +848,7 @@ class PileOfFameApp {
 
             await this.loadItems();
             await this.loadLists(); // Update item counts
+            this.updateWidgets(); // Update widgets after adding item
             this.closeModal(document.getElementById('addItemModal'));
             this.showSuccess('Item added successfully!');
         } catch (error) {
@@ -889,6 +909,7 @@ class PileOfFameApp {
 
             await this.loadColumns();
             await this.loadItems();
+            this.updateWidgets(); // Update widgets when columns change
             this.closeModal(document.getElementById('addColumnModal'));
             this.showSuccess('Column added successfully!');
         } catch (error) {
@@ -919,6 +940,7 @@ class PileOfFameApp {
 
             await this.loadColumns();
             await this.loadItems();
+            this.updateWidgets(); // Update widgets when columns change
             this.showSuccess('Column deleted successfully!');
         } catch (error) {
             console.error('Error deleting column:', error);
@@ -946,6 +968,7 @@ class PileOfFameApp {
 
             await this.loadItems();
             await this.loadLists(); // Update item counts
+            this.updateWidgets(); // Update widgets after item deletion
             this.showSuccess('Item deleted successfully!');
         } catch (error) {
             console.error('Error deleting item:', error);
@@ -1102,7 +1125,13 @@ class PileOfFameApp {
                         </div>
                         <p class="feature-description">${feature.description}</p>
                         ${isAvailable ? 
-                            `<button class="btn btn-primary btn-sm" onclick="app.executeFeature('${feature.id}')">Use Feature</button>` :
+                            (feature.type === 'widget' ? 
+                                (this.isWidgetActive(feature.id) ? 
+                                    `<button class="btn btn-warning btn-sm" onclick="app.removeWidget('${feature.id}')">Remove Widget</button>` :
+                                    `<button class="btn btn-success btn-sm" onclick="app.addWidget('${feature.id}')">Add Widget</button>`
+                                ) :
+                                `<button class="btn btn-primary btn-sm" onclick="app.executeFeature('${feature.id}')">Use Feature</button>`
+                            ) :
                             `<div class="feature-requirements">
                                 <p class="missing-columns">Missing columns: ${missingColumns.map(col => this.getColumnTypeLabel(col)).join(', ')}</p>
                                 <p class="requirement-hint">Add these column types to use this feature</p>
@@ -1125,30 +1154,346 @@ class PileOfFameApp {
         const feature = this.features.find(f => f.id === featureId);
         if (!feature) return;
 
-        switch (featureId) {
-            case 'combined_time':
-                this.showCombinedTime();
-                break;
-            case 'sort_by_rating':
-                this.sortByRating();
-                break;
-            case 'sort_by_date':
-                this.sortByDate();
-                break;
-            case 'status_overview':
-                this.showStatusOverview();
-                break;
-            case 'rating_distribution':
-                this.showRatingDistribution();
-                break;
-            case 'completion_timeline':
-                this.showCompletionTimeline();
-                break;
-            default:
-                this.showError('Feature not implemented yet');
+        // Only execute non-widget features immediately
+        if (feature.type !== 'widget') {
+            switch (featureId) {
+                case 'sort_by_rating':
+                    this.sortByRating();
+                    break;
+                case 'sort_by_date':
+                    this.sortByDate();
+                    break;
+                default:
+                    this.showError('Feature not implemented yet');
+            }
+            this.closeFeaturesModal();
         }
+    }
+
+    // Widget Management System
+    isWidgetActive(widgetId) {
+        return this.activeWidgets.some(w => w.id === widgetId);
+    }
+
+    addWidget(widgetId) {
+        const feature = this.features.find(f => f.id === widgetId);
+        if (!feature || this.isWidgetActive(widgetId)) return;
+
+        const widget = {
+            id: widgetId,
+            name: feature.name,
+            icon: feature.icon,
+            type: feature.type,
+            addedAt: new Date()
+        };
+
+        this.activeWidgets.push(widget);
+        this.renderWidgets();
+        this.renderFeaturesModal(); // Refresh features modal to show "Remove Widget" button
+        this.showNotification(`Added ${feature.name} widget`, 'success');
         
-        this.closeFeaturesModal();
+        // Auto-open widgets panel when first widget is added
+        if (this.activeWidgets.length === 1) {
+            this.openWidgetsPanel();
+        }
+    }
+
+    removeWidget(widgetId) {
+        this.activeWidgets = this.activeWidgets.filter(w => w.id !== widgetId);
+        this.renderWidgets();
+        this.renderFeaturesModal(); // Refresh features modal to show "Add Widget" button
+        
+        const feature = this.features.find(f => f.id === widgetId);
+        this.showNotification(`Removed ${feature.name} widget`, 'success');
+    }
+
+    toggleWidgetsPanel() {
+        if (this.widgetsPanelOpen) {
+            this.closeWidgetsPanel();
+        } else {
+            this.openWidgetsPanel();
+        }
+    }
+
+    openWidgetsPanel() {
+        const panel = document.getElementById('widgetsPanel');
+        panel.classList.add('open');
+        this.widgetsPanelOpen = true;
+        this.renderWidgets();
+    }
+
+    closeWidgetsPanel() {
+        const panel = document.getElementById('widgetsPanel');
+        panel.classList.remove('open');
+        this.widgetsPanelOpen = false;
+    }
+
+    renderWidgets() {
+        const container = document.getElementById('widgetsContainer');
+        
+        if (this.activeWidgets.length === 0) {
+            container.innerHTML = `
+                <div class="no-widgets-message">
+                    <p>No widgets active yet</p>
+                    <p>Add widgets from the Features menu!</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        this.activeWidgets.forEach(widget => {
+            html += this.renderWidget(widget);
+        });
+        
+        container.innerHTML = html;
+    }
+
+    renderWidget(widget) {
+        switch (widget.id) {
+            case 'combined_time':
+                return this.renderCombinedTimeWidget();
+            case 'status_overview':
+                return this.renderStatusOverviewWidget();
+            case 'rating_distribution':
+                return this.renderRatingDistributionWidget();
+            case 'completion_timeline':
+                return this.renderCompletionTimelineWidget();
+            default:
+                return `
+                    <div class="widget-card">
+                        <div class="widget-header">
+                            <span class="widget-icon">${widget.icon}</span>
+                            <h4 class="widget-title">${widget.name}</h4>
+                            <button class="widget-remove" onclick="app.removeWidget('${widget.id}')">&times;</button>
+                        </div>
+                        <div class="widget-content">
+                            <p>Widget not implemented yet</p>
+                        </div>
+                    </div>
+                `;
+        }
+    }
+
+    renderCombinedTimeWidget() {
+        const playtimeColumn = this.columns.find(col => col.type === 'playtime');
+        if (!playtimeColumn) {
+            return `
+                <div class="widget-card">
+                    <div class="widget-header">
+                        <span class="widget-icon">⏱️</span>
+                        <h4 class="widget-title">Combined Playtime</h4>
+                        <button class="widget-remove" onclick="app.removeWidget('combined_time')">&times;</button>
+                    </div>
+                    <div class="widget-content">
+                        <p class="widget-error">No playtime column found</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        let totalMinutes = 0;
+        this.items.forEach(item => {
+            const playtime = item.values[playtimeColumn.name];
+            if (playtime) {
+                const minutes = this.parsePlaytime(playtime);
+                totalMinutes += minutes;
+            }
+        });
+
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = totalMinutes % 60;
+        const timeString = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+
+        return `
+            <div class="widget-card">
+                <div class="widget-header">
+                    <span class="widget-icon">⏱️</span>
+                    <h4 class="widget-title">Combined Playtime</h4>
+                    <button class="widget-remove" onclick="app.removeWidget('combined_time')">&times;</button>
+                </div>
+                <div class="widget-content">
+                    <div class="widget-stat">
+                        <div class="stat-value">${timeString}</div>
+                        <div class="stat-label">Total time across ${this.items.length} items</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderStatusOverviewWidget() {
+        const statusColumn = this.columns.find(col => col.type === 'status');
+        if (!statusColumn) {
+            return `
+                <div class="widget-card">
+                    <div class="widget-header">
+                        <span class="widget-icon">📊</span>
+                        <h4 class="widget-title">Status Overview</h4>
+                        <button class="widget-remove" onclick="app.removeWidget('status_overview')">&times;</button>
+                    </div>
+                    <div class="widget-content">
+                        <p class="widget-error">No status column found</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        const statusCount = {};
+        this.items.forEach(item => {
+            const status = item.values[statusColumn.name] || 'Not Set';
+            statusCount[status] = (statusCount[status] || 0) + 1;
+        });
+
+        let statusHTML = '';
+        Object.entries(statusCount).forEach(([status, count]) => {
+            const percentage = ((count / this.items.length) * 100).toFixed(1);
+            statusHTML += `
+                <div class="status-item">
+                    <span class="status-name">${status}</span>
+                    <span class="status-count">${count} (${percentage}%)</span>
+                </div>
+            `;
+        });
+
+        return `
+            <div class="widget-card">
+                <div class="widget-header">
+                    <span class="widget-icon">📊</span>
+                    <h4 class="widget-title">Status Overview</h4>
+                    <button class="widget-remove" onclick="app.removeWidget('status_overview')">&times;</button>
+                </div>
+                <div class="widget-content">
+                    <div class="status-breakdown">
+                        ${statusHTML}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderRatingDistributionWidget() {
+        const ratingColumn = this.columns.find(col => col.type === 'rating');
+        if (!ratingColumn) {
+            return `
+                <div class="widget-card">
+                    <div class="widget-header">
+                        <span class="widget-icon">📈</span>
+                        <h4 class="widget-title">Rating Distribution</h4>
+                        <button class="widget-remove" onclick="app.removeWidget('rating_distribution')">&times;</button>
+                    </div>
+                    <div class="widget-content">
+                        <p class="widget-error">No rating column found</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        const ratingCount = {};
+        for (let i = 1; i <= 10; i++) {
+            ratingCount[i] = 0;
+        }
+
+        this.items.forEach(item => {
+            const rating = parseInt(item.values[ratingColumn.name]);
+            if (rating >= 1 && rating <= 10) {
+                ratingCount[rating]++;
+            }
+        });
+
+        let ratingsHTML = '';
+        for (let i = 10; i >= 1; i--) {
+            const count = ratingCount[i];
+            if (count > 0) {
+                const percentage = ((count / this.items.length) * 100).toFixed(1);
+                ratingsHTML += `
+                    <div class="rating-item">
+                        <span class="rating-stars">${'★'.repeat(i)}</span>
+                        <span class="rating-count">${count} (${percentage}%)</span>
+                    </div>
+                `;
+            }
+        }
+
+        return `
+            <div class="widget-card">
+                <div class="widget-header">
+                    <span class="widget-icon">📈</span>
+                    <h4 class="widget-title">Rating Distribution</h4>
+                    <button class="widget-remove" onclick="app.removeWidget('rating_distribution')">&times;</button>
+                </div>
+                <div class="widget-content">
+                    <div class="rating-breakdown">
+                        ${ratingsHTML || '<p>No rated items yet</p>'}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderCompletionTimelineWidget() {
+        const dateColumn = this.columns.find(col => col.type === 'date');
+        if (!dateColumn) {
+            return `
+                <div class="widget-card">
+                    <div class="widget-header">
+                        <span class="widget-icon">📋</span>
+                        <h4 class="widget-title">Completion Timeline</h4>
+                        <button class="widget-remove" onclick="app.removeWidget('completion_timeline')">&times;</button>
+                    </div>
+                    <div class="widget-content">
+                        <p class="widget-error">No date column found</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        const itemsByMonth = {};
+        this.items.forEach(item => {
+            const date = item.values[dateColumn.name];
+            if (date) {
+                const monthKey = new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+                if (!itemsByMonth[monthKey]) {
+                    itemsByMonth[monthKey] = 0;
+                }
+                itemsByMonth[monthKey]++;
+            }
+        });
+
+        let timelineHTML = '';
+        Object.entries(itemsByMonth)
+            .sort(([a], [b]) => new Date(a) - new Date(b))
+            .slice(-6) // Show last 6 months
+            .forEach(([month, count]) => {
+                timelineHTML += `
+                    <div class="timeline-item">
+                        <span class="timeline-month">${month}</span>
+                        <span class="timeline-count">${count} item${count !== 1 ? 's' : ''}</span>
+                    </div>
+                `;
+            });
+
+        return `
+            <div class="widget-card">
+                <div class="widget-header">
+                    <span class="widget-icon">📋</span>
+                    <h4 class="widget-title">Recent Completions</h4>
+                    <button class="widget-remove" onclick="app.removeWidget('completion_timeline')">&times;</button>
+                </div>
+                <div class="widget-content">
+                    <div class="timeline-breakdown">
+                        ${timelineHTML || '<p>No completed items yet</p>'}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Update widgets when data changes
+    updateWidgets() {
+        if (this.activeWidgets.length > 0) {
+            this.renderWidgets();
+        }
     }
 
     showCombinedTime() {

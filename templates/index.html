@@ -94,6 +94,9 @@
                                 <button id="featuresBtn" class="btn btn-primary btn-compact">
                                     <span>⚡</span> Features
                                 </button>
+                                <button id="widgetsToggleBtn" class="btn btn-info btn-compact">
+                                    <span>🔧</span> Widgets
+                                </button>
                             </div>
                             <div class="main-title-section">
                                 <h2 class="main-title" id="currentListName">Select a List</h2>
@@ -198,6 +201,20 @@
                     <button type="submit" class="btn btn-primary">Add Column</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Widgets Panel -->
+    <div id="widgetsPanel" class="widgets-panel">
+        <div class="widgets-header">
+            <h3>📊 Active Widgets</h3>
+            <button id="closeWidgetsBtn" class="close-widgets-btn">&times;</button>
+        </div>
+        <div id="widgetsContainer" class="widgets-container">
+            <div class="no-widgets-message">
+                <p>No widgets active yet</p>
+                <p>Add widgets from the Features menu!</p>
+            </div>
         </div>
     </div>
 
