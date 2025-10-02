@@ -436,6 +436,9 @@ class PileOfFameApp {
                 
                 this.showMainContent();
                 
+                // Refresh widgets panel for the new list
+                this.renderWidgets();
+                
                 // Check if header is scrollable after content is rendered
                 setTimeout(() => this.checkHeaderScrollable(), 100);
             }
@@ -1172,10 +1175,16 @@ class PileOfFameApp {
 
     // Widget Management System
     isWidgetActive(widgetId) {
-        return this.activeWidgets.some(w => w.id === widgetId);
+        if (!this.currentList) return false;
+        return this.activeWidgets.some(w => w.id === widgetId && w.listId === this.currentList.id);
     }
 
     addWidget(widgetId) {
+        if (!this.currentList) {
+            this.showError('Please select a list first');
+            return;
+        }
+
         const feature = this.features.find(f => f.id === widgetId);
         if (!feature || this.isWidgetActive(widgetId)) return;
 
@@ -1184,6 +1193,7 @@ class PileOfFameApp {
             name: feature.name,
             icon: feature.icon,
             type: feature.type,
+            listId: this.currentList.id,
             addedAt: new Date()
         };
 
@@ -1192,14 +1202,17 @@ class PileOfFameApp {
         this.renderFeaturesModal(); // Refresh features modal to show "Remove Widget" button
         this.showNotification(`Added ${feature.name} widget`, 'success');
         
-        // Auto-open widgets panel when first widget is added
-        if (this.activeWidgets.length === 1) {
+        // Auto-open widgets panel when first widget is added for this list
+        const currentListWidgets = this.activeWidgets.filter(w => w.listId === this.currentList.id);
+        if (currentListWidgets.length === 1) {
             this.openWidgetsPanel();
         }
     }
 
     removeWidget(widgetId) {
-        this.activeWidgets = this.activeWidgets.filter(w => w.id !== widgetId);
+        if (!this.currentList) return;
+        
+        this.activeWidgets = this.activeWidgets.filter(w => !(w.id === widgetId && w.listId === this.currentList.id));
         this.renderWidgets();
         this.renderFeaturesModal(); // Refresh features modal to show "Add Widget" button
         
@@ -1231,10 +1244,23 @@ class PileOfFameApp {
     renderWidgets() {
         const container = document.getElementById('widgetsContainer');
         
-        if (this.activeWidgets.length === 0) {
+        if (!this.currentList) {
             container.innerHTML = `
                 <div class="no-widgets-message">
-                    <p>No widgets active yet</p>
+                    <p>No list selected</p>
+                    <p>Select a list to see widgets!</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Filter widgets for the current list only
+        const currentListWidgets = this.activeWidgets.filter(w => w.listId === this.currentList.id);
+        
+        if (currentListWidgets.length === 0) {
+            container.innerHTML = `
+                <div class="no-widgets-message">
+                    <p>No widgets active for this list</p>
                     <p>Add widgets from the Features menu!</p>
                 </div>
             `;
@@ -1242,7 +1268,7 @@ class PileOfFameApp {
         }
 
         let html = '';
-        this.activeWidgets.forEach(widget => {
+        currentListWidgets.forEach(widget => {
             html += this.renderWidget(widget);
         });
         
