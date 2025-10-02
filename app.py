@@ -482,6 +482,7 @@ def sync_sublist(sublist):
         
         # Clear existing items in child list
         Item.query.filter_by(list_id=child_list.id).delete()
+        db.session.flush()  # Ensure deletes are processed before inserts
         
         # Create new items in child list
         for parent_item in matching_items:
