@@ -159,6 +159,34 @@ class PileOfFameApp {
         document.getElementById('closeWidgetsBtn').addEventListener('click', () => {
             this.closeWidgetsPanel();
         });
+        
+        document.getElementById('subListsBtn').addEventListener('click', () => {
+            this.showSubListsModal();
+        });
+        
+        // Sub Lists wizard navigation
+        document.getElementById('sublistNextBtn').addEventListener('click', () => {
+            this.subListWizardNext();
+        });
+        
+        document.getElementById('sublistPrevBtn').addEventListener('click', () => {
+            this.subListWizardPrev();
+        });
+        
+        document.getElementById('subListForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.createSubList();
+        });
+        
+        // Parent list selection triggers column loading
+        document.getElementById('parentListSelect').addEventListener('change', (e) => {
+            this.loadParentListColumns(e.target.value);
+        });
+        
+        // Filter column selection triggers value suggestions
+        document.getElementById('filterColumnSelect').addEventListener('change', (e) => {
+            this.loadFilterValueSuggestions(e.target.value);
+        });
 
         // Modal close buttons
         document.querySelectorAll('.close').forEach(btn => {
@@ -1697,6 +1725,235 @@ class PileOfFameApp {
             });
 
         alert(message); // Using alert for now, could be enhanced with a proper modal
+    }
+
+    // Sub Lists Wizard System
+    showSubListsModal() {
+        // Reset wizard to step 1
+        this.currentSubListStep = 1;
+        this.selectedParentList = null;
+        this.selectedFilterColumn = null;
+        
+        // Populate parent list dropdown
+        const select = document.getElementById('parentListSelect');
+        select.innerHTML = '<option value="">Choose a list to filter...</option>';
+        
+        this.lists.forEach(list => {
+            if (!list.is_sublist) { // Only show non-sublists as parents
+                const option = document.createElement('option');
+                option.value = list.id;
+                option.textContent = list.name;
+                select.appendChild(option);
+            }
+        });
+        
+        // Reset and show step 1
+        document.getElementById('sublistName').value = '';
+        document.getElementById('parentListSelect').value = '';
+        document.getElementById('filterColumnSelect').value = '';
+        document.getElementById('filterValue').value = '';
+        document.getElementById('autoUpdateCheckbox').checked = true;
+        
+        this.updateSubListWizardStep(1);
+        this.showModal(document.getElementById('subListsModal'));
+    }
+    
+    updateSubListWizardStep(step) {
+        this.currentSubListStep = step;
+        
+        // Hide all steps
+        document.querySelectorAll('.sublist-step').forEach(s => s.style.display = 'none');
+        
+        // Show current step
+        document.getElementById(`sublistStep${step}`).style.display = 'block';
+        
+        // Update button visibility
+        const prevBtn = document.getElementById('sublistPrevBtn');
+        const nextBtn = document.getElementById('sublistNextBtn');
+        const createBtn = document.getElementById('sublistCreateBtn');
+        
+        prevBtn.style.display = step > 1 ? 'inline-block' : 'none';
+        nextBtn.style.display = step < 3 ? 'inline-block' : 'none';
+        createBtn.style.display = step === 3 ? 'inline-block' : 'none';
+    }
+    
+    async subListWizardNext() {
+        // Validate current step before proceeding
+        if (this.currentSubListStep === 1) {
+            const name = document.getElementById('sublistName').value.trim();
+            const parentListId = document.getElementById('parentListSelect').value;
+            
+            if (!name) {
+                this.showError('Please enter a name for the sub list');
+                return;
+            }
+            
+            if (!parentListId) {
+                this.showError('Please select a parent list');
+                return;
+            }
+            
+            this.selectedParentList = parseInt(parentListId);
+            await this.loadParentListColumns(parentListId);
+            this.updateSubListWizardStep(2);
+        } else if (this.currentSubListStep === 2) {
+            const filterColumnId = document.getElementById('filterColumnSelect').value;
+            const filterValue = document.getElementById('filterValue').value.trim();
+            
+            if (!filterColumnId) {
+                this.showError('Please select a column to filter by');
+                return;
+            }
+            
+            if (!filterValue) {
+                this.showError('Please enter a filter value');
+                return;
+            }
+            
+            this.selectedFilterColumn = parseInt(filterColumnId);
+            await this.loadColumnsForSelection();
+            this.updateSubListWizardStep(3);
+        }
+    }
+    
+    subListWizardPrev() {
+        if (this.currentSubListStep > 1) {
+            this.updateSubListWizardStep(this.currentSubListStep - 1);
+        }
+    }
+    
+    async loadParentListColumns(parentListId) {
+        if (!parentListId) return;
+        
+        try {
+            const response = await fetch(`/api/lists/${parentListId}/columns`);
+            if (!response.ok) throw new Error('Failed to load columns');
+            
+            const columns = await response.json();
+            const select = document.getElementById('filterColumnSelect');
+            select.innerHTML = '<option value="">Choose a column...</option>';
+            
+            columns.forEach(col => {
+                const option = document.createElement('option');
+                option.value = col.id;
+                option.textContent = `${col.name} (${this.getColumnTypeLabel(col.type)})`;
+                select.appendChild(option);
+            });
+            
+            // Store columns for later use
+            this.tempParentColumns = columns;
+        } catch (error) {
+            console.error('Error loading columns:', error);
+            this.showError('Failed to load columns from parent list');
+        }
+    }
+    
+    async loadFilterValueSuggestions(filterColumnId) {
+        if (!filterColumnId || !this.selectedParentList) return;
+        
+        try {
+            const response = await fetch(`/api/lists/${this.selectedParentList}/items`);
+            if (!response.ok) throw new Error('Failed to load items');
+            
+            const items = await response.json();
+            const column = this.tempParentColumns.find(c => c.id === parseInt(filterColumnId));
+            if (!column) return;
+            
+            // Extract unique values for this column
+            const uniqueValues = new Set();
+            items.forEach(item => {
+                const value = item.values[column.name];
+                if (value) {
+                    uniqueValues.add(value);
+                }
+            });
+            
+            // Populate datalist
+            const datalist = document.getElementById('filterValueSuggestions');
+            datalist.innerHTML = '';
+            uniqueValues.forEach(value => {
+                const option = document.createElement('option');
+                option.value = value;
+                datalist.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading filter values:', error);
+        }
+    }
+    
+    async loadColumnsForSelection() {
+        const container = document.getElementById('columnsCheckboxes');
+        container.innerHTML = '';
+        
+        if (!this.tempParentColumns || this.tempParentColumns.length === 0) {
+            container.innerHTML = '<p>No columns available</p>';
+            return;
+        }
+        
+        this.tempParentColumns.forEach(col => {
+            const label = document.createElement('label');
+            label.className = 'column-checkbox-label';
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'includeColumn';
+            checkbox.value = col.id;
+            checkbox.checked = true; // Select all by default
+            
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(` ${col.name} (${this.getColumnTypeLabel(col.type)})`));
+            
+            container.appendChild(label);
+        });
+    }
+    
+    async createSubList() {
+        const name = document.getElementById('sublistName').value.trim();
+        const parentListId = this.selectedParentList;
+        const filterColumnId = this.selectedFilterColumn;
+        const filterValue = document.getElementById('filterValue').value.trim();
+        const autoUpdate = document.getElementById('autoUpdateCheckbox').checked;
+        
+        // Get selected column IDs
+        const selectedColumns = Array.from(
+            document.querySelectorAll('input[name="includeColumn"]:checked')
+        ).map(cb => parseInt(cb.value));
+        
+        if (selectedColumns.length === 0) {
+            this.showError('Please select at least one column to include');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/sublists', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name,
+                    parent_list_id: parentListId,
+                    filter_column_id: filterColumnId,
+                    filter_value: filterValue,
+                    included_column_ids: selectedColumns,
+                    auto_update: autoUpdate
+                })
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to create sub list');
+            }
+            
+            const result = await response.json();
+            this.showNotification('Sub list created successfully!', 'success');
+            this.closeModal(document.getElementById('subListsModal'));
+            
+            // Refresh lists and select the new sublist
+            await this.loadLists();
+            this.selectList(result.sublist.id);
+        } catch (error) {
+            console.error('Error creating sub list:', error);
+            this.showError(error.message || 'Failed to create sub list');
+        }
     }
 
     // Utility method for debugging

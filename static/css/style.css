@@ -1927,3 +1927,51 @@ body {
         padding: 4px 6px;
     }
 }
+
+/* Sub Lists Wizard Styles */
+.sublist-step {
+    margin-bottom: 15px;
+}
+
+.columns-checkboxes {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    background: var(--bg-secondary);
+}
+
+.column-checkbox-label {
+    display: block;
+    padding: 8px 12px;
+    margin: 4px 0;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.column-checkbox-label:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--sidebar-item-active);
+}
+
+.column-checkbox-label input[type="checkbox"] {
+    margin-right: 8px;
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .columns-checkboxes {
+        max-height: 250px;
+        padding: 10px;
+    }
+    
+    .column-checkbox-label {
+        padding: 6px 10px;
+        font-size: 0.9rem;
+    }
+}
