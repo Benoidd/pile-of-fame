@@ -244,7 +244,7 @@ def create_column(list_id):
             return jsonify({'error': 'Column name already exists in this list'}), 400
         
         # Validate column type
-        valid_types = ['rating', 'status', 'playtime', 'date', 'comments', 'custom']
+        valid_types = ['rating', 'status', 'playtime', 'date', 'comments', 'assigned_to', 'custom']
         if column_type not in valid_types:
             return jsonify({'error': f'Invalid column type. Must be one of: {", ".join(valid_types)}'}), 400
         

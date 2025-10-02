@@ -504,7 +504,10 @@ class PileOfFameApp {
 
         const headers = ['Title', ...this.columns.map(col => col.name), 'Actions'];
         
+        const datalistsHTML = this.renderAssignedToDataLists();
+        
         const tableHTML = `
+            ${datalistsHTML}
             <table class="items-table">
                 <thead>
                     <tr>
@@ -564,6 +567,33 @@ class PileOfFameApp {
         container.innerHTML = tableHTML;
     }
 
+    renderAssignedToDataLists() {
+        const assignedToColumns = this.columns.filter(col => col.type === 'assigned_to');
+        if (assignedToColumns.length === 0) return '';
+        
+        let datalistsHTML = '';
+        assignedToColumns.forEach(column => {
+            const peopleSet = new Set();
+            this.items.forEach(item => {
+                const personName = item.values[column.name];
+                if (personName && personName.trim()) {
+                    peopleSet.add(personName.trim());
+                }
+            });
+            
+            const peopleList = Array.from(peopleSet).sort();
+            const datalistId = `people-list-${column.id}`;
+            
+            datalistsHTML += `
+                <datalist id="${datalistId}">
+                    ${peopleList.map(person => `<option value="${this.escapeHtml(person)}">`).join('')}
+                </datalist>
+            `;
+        });
+        
+        return datalistsHTML;
+    }
+
     getColumnTypeLabel(type) {
         const labels = {
             'rating': 'Rating (1-10 scale)',
@@ -571,6 +601,7 @@ class PileOfFameApp {
             'playtime': 'Time Spent',
             'date': 'Date Completed',
             'comments': 'Personal Notes',
+            'assigned_to': 'Assigned Person',
             'custom': 'Custom Field'
         };
         return labels[type] || 'Custom Field';
@@ -590,6 +621,8 @@ class PileOfFameApp {
                 return this.renderPlaytime(value, item.id, column.id);
             case 'comments':
                 return this.renderComments(value, item.id, column.id);
+            case 'assigned_to':
+                return this.renderAssignedTo(value, item.id, column.id, column.name);
             default:
                 return this.renderCustom(value, item.id, column.id);
         }
@@ -650,6 +683,20 @@ class PileOfFameApp {
                       placeholder="Add your comments..." 
                       onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
                       title="Personal notes and comments">${this.escapeHtml(value)}</textarea>
+        `;
+    }
+
+    renderAssignedTo(value, itemId, columnId, columnName) {
+        const datalistId = `people-list-${columnId}`;
+        
+        return `
+            <input type="text" 
+                   list="${datalistId}"
+                   placeholder="Assign to..." 
+                   value="${this.escapeHtml(value)}" 
+                   onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
+                   title="Assign to a person"
+                   style="width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem;">
         `;
     }
 
