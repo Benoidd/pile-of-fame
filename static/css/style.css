@@ -1248,18 +1248,19 @@ body {
     .compact-header .main-actions {
         gap: 4px;
         flex-wrap: wrap;
-        max-width: 180px;
+        max-width: 220px;
     }
     
     .compact-header .main-actions .btn-compact {
-        padding: 5px 8px;
-        font-size: 0.65rem;
+        padding: 6px 8px;
+        font-size: 0.7rem;
         min-width: 0;
         flex: 0 0 calc(50% - 2px);
+        white-space: nowrap;
     }
     
     .compact-header .main-actions .btn-compact span {
-        font-size: 0.8rem;
+        font-size: 0.85rem;
         margin-right: 3px;
     }
     
@@ -1864,17 +1865,18 @@ body {
     .compact-header .main-actions {
         gap: 3px;
         flex-wrap: wrap;
-        max-width: 160px;
+        max-width: 200px;
     }
     
     .compact-header .main-actions .btn-compact {
-        padding: 4px 6px;
-        font-size: 0.6rem;
+        padding: 5px 7px;
+        font-size: 0.65rem;
         flex: 0 0 calc(50% - 2px);
+        white-space: nowrap;
     }
     
     .compact-header .main-actions .btn-compact span {
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         margin-right: 2px;
     }
     
