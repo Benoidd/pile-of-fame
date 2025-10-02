@@ -1246,18 +1246,19 @@ body {
     
     /* Ultra compact action buttons on mobile */
     .compact-header .main-actions {
-        gap: 3px;
+        gap: 2px;
         flex-wrap: nowrap;
     }
     
     .compact-header .main-actions .btn-compact {
-        padding: 3px 5px;
-        font-size: 0.65rem;
+        padding: 4px 6px;
+        font-size: 0.6rem;
         min-width: 0;
     }
     
     .compact-header .main-actions .btn-compact span {
-        font-size: 0.7rem;
+        font-size: 0.75rem;
+        margin-right: 2px;
     }
     
     .compact-header .main-title-section {
@@ -1858,13 +1859,18 @@ body {
         padding: 3px 10px 3px 55px;
     }
     
+    .compact-header .main-actions {
+        gap: 2px;
+    }
+    
     .compact-header .main-actions .btn-compact {
-        padding: 2px 4px;
-        font-size: 0.6rem;
+        padding: 3px 4px;
+        font-size: 0.55rem;
     }
     
     .compact-header .main-actions .btn-compact span {
-        font-size: 0.65rem;
+        font-size: 0.7rem;
+        margin-right: 1px;
     }
     
     .compact-header .main-title {
