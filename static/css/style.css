@@ -1928,6 +1928,79 @@ body {
     }
 }
 
+/* Sub Lists Banner Styles */
+.sublist-banner {
+    background: linear-gradient(135deg, #fff3cd 0%, #f8f9fa 100%);
+    border-bottom: 2px solid #ffc107;
+    padding: 12px 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+[data-theme="dark"] .sublist-banner {
+    background: linear-gradient(135deg, #3a3014 0%, #2d2d2d 100%);
+    border-bottom-color: #ffc107;
+}
+
+.sublist-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.sublist-icon {
+    font-size: 1.5rem;
+}
+
+.sublist-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sublist-info strong {
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+
+.sublist-info span {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.sublist-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.list-item.sublist-item {
+    opacity: 0.95;
+    font-style: italic;
+}
+
+.list-item.sublist-item .list-name {
+    opacity: 0.9;
+}
+
+@media (max-width: 768px) {
+    .sublist-banner-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .sublist-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+    
+    .sublist-actions button {
+        width: 100%;
+    }
+}
+
 /* Sub Lists Wizard Styles */
 .sublist-step {
     margin-bottom: 15px;

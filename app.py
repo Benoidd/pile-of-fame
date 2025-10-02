@@ -119,11 +119,16 @@ class SubList(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def to_dict(self):
+        # Get the filter column name
+        filter_column = Column.query.get(self.filter_column_id)
+        filter_column_name = filter_column.name if filter_column else "Unknown"
+        
         return {
             'id': self.id,
             'child_list_id': self.child_list_id,
             'parent_list_id': self.parent_list_id,
             'filter_column_id': self.filter_column_id,
+            'filter_column_name': filter_column_name,
             'filter_value': self.filter_value,
             'include_column_ids': json.loads(self.include_column_ids) if self.include_column_ids else [],
             'auto_update': self.auto_update,

@@ -187,6 +187,17 @@ class PileOfFameApp {
         document.getElementById('filterColumnSelect').addEventListener('change', (e) => {
             this.loadFilterValueSuggestions(e.target.value);
         });
+        
+        // Sublist banner buttons
+        document.getElementById('viewParentBtn').addEventListener('click', () => {
+            if (this.currentSublistParent) {
+                this.selectList(this.currentSublistParent);
+            }
+        });
+        
+        document.getElementById('refreshSublistBtn').addEventListener('click', () => {
+            this.refreshSublist();
+        });
 
         // Modal close buttons
         document.querySelectorAll('.close').forEach(btn => {
@@ -331,13 +342,15 @@ class PileOfFameApp {
         }
 
         container.innerHTML = this.lists.map(list => `
-            <div class="list-item ${this.currentList?.id === list.id ? 'active' : ''}" 
+            <div class="list-item ${this.currentList?.id === list.id ? 'active' : ''} ${list.is_sublist ? 'sublist-item' : ''}" 
                  onclick="app.selectList(${list.id})" 
                  style="border-left: 4px solid ${list.color_theme || '#3498db'}"
-                 title="${this.escapeHtml(list.name)} - ${list.item_count} items">
+                 title="${this.escapeHtml(list.name)}${list.is_sublist ? ' (Sub List)' : ''} - ${list.item_count} items">
                 <div class="list-color-indicator" style="background-color: ${list.color_theme || '#3498db'}"></div>
                 <div class="list-content">
-                    <div class="list-name">${this.escapeHtml(list.name)}</div>
+                    <div class="list-name">
+                        ${list.is_sublist ? '📋 ' : ''}${this.escapeHtml(list.name)}
+                    </div>
                     <div class="list-item-actions">
                         <span class="item-count">${list.item_count}</span>
                         <button class="edit-list-btn" 
@@ -457,6 +470,9 @@ class PileOfFameApp {
                 // Apply color theme to main header
                 this.applyListColorTheme(this.currentList.color_theme);
                 
+                // Handle sublist UI
+                await this.handleSublistUI();
+                
                 await Promise.all([
                     this.loadColumns(),
                     this.loadItems()
@@ -475,6 +491,46 @@ class PileOfFameApp {
             this.showError('Failed to load list data');
         } finally {
             this.setLoading(false);
+        }
+    }
+
+    async handleSublistUI() {
+        const banner = document.getElementById('sublistBanner');
+        const addItemBtn = document.getElementById('addItemBtn');
+        const addColumnBtn = document.getElementById('addColumnBtn');
+        
+        if (this.currentList.is_sublist) {
+            // Show sublist banner
+            banner.style.display = 'block';
+            
+            // Disable add buttons for read-only sublists
+            addItemBtn.disabled = true;
+            addColumnBtn.disabled = true;
+            addItemBtn.style.opacity = '0.5';
+            addColumnBtn.style.opacity = '0.5';
+            
+            // Load sublist metadata to display parent info
+            try {
+                const response = await fetch(`/api/sublists/${this.currentList.id}`);
+                if (response.ok) {
+                    const sublist = await response.json();
+                    const filterInfo = document.getElementById('sublistFilterInfo');
+                    filterInfo.textContent = `Showing items where "${sublist.filter_column_name}" = "${sublist.filter_value}"`;
+                    
+                    // Store parent list ID for View Parent button
+                    this.currentSublistParent = sublist.parent_list_id;
+                }
+            } catch (error) {
+                console.error('Error loading sublist metadata:', error);
+            }
+        } else {
+            // Hide sublist banner and enable buttons for regular lists
+            banner.style.display = 'none';
+            addItemBtn.disabled = false;
+            addColumnBtn.disabled = false;
+            addItemBtn.style.opacity = '1';
+            addColumnBtn.style.opacity = '1';
+            this.currentSublistParent = null;
         }
     }
 
@@ -1953,6 +2009,32 @@ class PileOfFameApp {
         } catch (error) {
             console.error('Error creating sub list:', error);
             this.showError(error.message || 'Failed to create sub list');
+        }
+    }
+    
+    async refreshSublist() {
+        if (!this.currentList || !this.currentList.is_sublist) return;
+        
+        try {
+            this.setLoading(true);
+            const response = await fetch(`/api/sublists/${this.currentList.id}/sync`, {
+                method: 'POST'
+            });
+            
+            if (!response.ok) {
+                throw new Error('Failed to refresh sublist');
+            }
+            
+            this.showNotification('Sub list refreshed!', 'success');
+            
+            // Reload items to show updated data
+            await this.loadLists();
+            await this.loadItems();
+        } catch (error) {
+            console.error('Error refreshing sublist:', error);
+            this.showError('Failed to refresh sublist: ' + error.message);
+        } finally {
+            this.setLoading(false);
         }
     }
 
