@@ -356,6 +356,10 @@ def create_item(list_id):
         
         db.session.commit()
         
+        # Trigger sublist sync if this list is a parent to any sublists
+        sync_all_sublists_for_parent(list_id)
+        db.session.commit()
+        
         return jsonify(new_item.to_dict()), 201
     except Exception as e:
         db.session.rollback()
@@ -394,6 +398,11 @@ def update_item(item_id):
                     db.session.add(item_value)
         
         db.session.commit()
+        
+        # Trigger sublist sync if this list is a parent to any sublists
+        sync_all_sublists_for_parent(item.list_id)
+        db.session.commit()
+        
         return jsonify(item.to_dict())
     except Exception as e:
         db.session.rollback()
@@ -405,8 +414,14 @@ def delete_item(item_id):
     """Delete an item and all its values"""
     try:
         item = Item.query.get_or_404(item_id)
+        list_id = item.list_id  # Store before deletion
         db.session.delete(item)
         db.session.commit()
+        
+        # Trigger sublist sync if this list is a parent to any sublists
+        sync_all_sublists_for_parent(list_id)
+        db.session.commit()
+        
         return jsonify({'message': 'Item deleted successfully'})
     except Exception as e:
         db.session.rollback()
@@ -436,6 +451,195 @@ def move_item(item_id):
         db.session.rollback()
         app.logger.error(f"Error moving item {item_id}: {str(e)}")
         return jsonify({'error': 'Failed to move item'}), 500
+
+# SubLists API
+def sync_sublist(sublist):
+    """Synchronize a sublist with its parent list based on filter criteria"""
+    try:
+        # Get parent list and filter column
+        parent_list = List.query.get(sublist.parent_list_id)
+        filter_column = Column.query.get(sublist.filter_column_id)
+        child_list = List.query.get(sublist.child_list_id)
+        
+        if not parent_list or not filter_column or not child_list:
+            return False
+        
+        # Get all items from parent list that match the filter
+        matching_items = []
+        for item in parent_list.items:
+            for value in item.values:
+                if value.column_id == filter_column.id and value.value == sublist.filter_value:
+                    matching_items.append(item)
+                    break
+        
+        # Get columns to include
+        include_column_ids = json.loads(sublist.include_column_ids)
+        
+        # Clear existing items in child list
+        Item.query.filter_by(list_id=child_list.id).delete()
+        
+        # Create new items in child list
+        for parent_item in matching_items:
+            new_item = Item(
+                title=parent_item.title,
+                list_id=child_list.id
+            )
+            db.session.add(new_item)
+            db.session.flush()  # Get new_item.id
+            
+            # Copy values for included columns
+            for parent_value in parent_item.values:
+                if parent_value.column_id in include_column_ids:
+                    # Find corresponding column in child list by name
+                    parent_col = Column.query.get(parent_value.column_id)
+                    child_col = Column.query.filter_by(
+                        list_id=child_list.id,
+                        name=parent_col.name
+                    ).first()
+                    
+                    if child_col:
+                        new_value = ItemValue(
+                            item_id=new_item.id,
+                            column_id=child_col.id,
+                            value=parent_value.value
+                        )
+                        db.session.add(new_value)
+        
+        sublist.last_synced_at = datetime.utcnow()
+        return True
+    except Exception as e:
+        app.logger.error(f"Error syncing sublist {sublist.id}: {str(e)}")
+        return False
+
+def sync_all_sublists_for_parent(parent_list_id):
+    """Sync all sublists that have this parent list and auto_update enabled"""
+    sublists = SubList.query.filter_by(parent_list_id=parent_list_id, auto_update=True).all()
+    for sublist in sublists:
+        sync_sublist(sublist)
+
+@app.route('/api/sublists', methods=['POST'])
+def create_sublist():
+    """Create a new sublist"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['name', 'parent_list_id', 'filter_column_id', 'filter_value', 'include_column_ids']
+        for field in required_fields:
+            if field not in data:
+                return jsonify({'error': f'{field} is required'}), 400
+        
+        # Verify parent list and filter column exist
+        parent_list = List.query.get_or_404(data['parent_list_id'])
+        filter_column = Column.query.get_or_404(data['filter_column_id'])
+        
+        # Verify filter column belongs to parent list
+        if filter_column.list_id != parent_list.id:
+            return jsonify({'error': 'Filter column must belong to parent list'}), 400
+        
+        # Create child list
+        child_list = List(
+            name=data['name'].strip(),
+            color_theme=data.get('color_theme', parent_list.color_theme),
+            is_sublist=True
+        )
+        db.session.add(child_list)
+        db.session.flush()  # Get child_list.id
+        
+        # Create columns in child list based on included columns
+        include_column_ids = data['include_column_ids']
+        for col_id in include_column_ids:
+            parent_col = Column.query.get(col_id)
+            if parent_col and parent_col.list_id == parent_list.id:
+                new_col = Column(
+                    name=parent_col.name,
+                    type=parent_col.type,
+                    options=parent_col.options,
+                    list_id=child_list.id
+                )
+                db.session.add(new_col)
+        
+        # Create sublist metadata
+        sublist = SubList(
+            child_list_id=child_list.id,
+            parent_list_id=parent_list.id,
+            filter_column_id=filter_column.id,
+            filter_value=data['filter_value'],
+            include_column_ids=json.dumps(include_column_ids),
+            auto_update=data.get('auto_update', True)
+        )
+        db.session.add(sublist)
+        db.session.commit()
+        
+        # Sync the sublist immediately
+        sync_sublist(sublist)
+        db.session.commit()
+        
+        return jsonify(child_list.to_dict()), 201
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error creating sublist: {str(e)}")
+        return jsonify({'error': 'Failed to create sublist'}), 500
+
+@app.route('/api/sublists/<int:list_id>', methods=['GET'])
+def get_sublist_info(list_id):
+    """Get sublist metadata for a given list"""
+    try:
+        sublist = SubList.query.filter_by(child_list_id=list_id).first()
+        if not sublist:
+            return jsonify({'error': 'Not a sublist'}), 404
+        
+        # Get parent list info
+        parent_list = List.query.get(sublist.parent_list_id)
+        filter_column = Column.query.get(sublist.filter_column_id)
+        
+        result = sublist.to_dict()
+        result['parent_list_name'] = parent_list.name if parent_list else None
+        result['filter_column_name'] = filter_column.name if filter_column else None
+        
+        return jsonify(result)
+    except Exception as e:
+        app.logger.error(f"Error getting sublist info for list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to get sublist info'}), 500
+
+@app.route('/api/sublists/<int:list_id>/sync', methods=['POST'])
+def manual_sync_sublist(list_id):
+    """Manually trigger a sublist sync"""
+    try:
+        sublist = SubList.query.filter_by(child_list_id=list_id).first_or_404()
+        
+        if sync_sublist(sublist):
+            db.session.commit()
+            return jsonify({'message': 'Sublist synced successfully', 'last_synced_at': sublist.last_synced_at.isoformat()})
+        else:
+            return jsonify({'error': 'Failed to sync sublist'}), 500
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error syncing sublist for list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to sync sublist'}), 500
+
+@app.route('/api/lists/<int:list_id>/filter-values/<int:column_id>', methods=['GET'])
+def get_column_filter_values(list_id, column_id):
+    """Get distinct values for a column in a list (for filter suggestions)"""
+    try:
+        # Verify list and column exist
+        list_obj = List.query.get_or_404(list_id)
+        column = Column.query.get_or_404(column_id)
+        
+        if column.list_id != list_id:
+            return jsonify({'error': 'Column does not belong to this list'}), 400
+        
+        # Get all distinct values for this column
+        values = set()
+        for item in list_obj.items:
+            for item_value in item.values:
+                if item_value.column_id == column_id and item_value.value:
+                    values.add(item_value.value.strip())
+        
+        return jsonify(sorted(list(values)))
+    except Exception as e:
+        app.logger.error(f"Error getting filter values: {str(e)}")
+        return jsonify({'error': 'Failed to get filter values'}), 500
 
 # Error handlers
 @app.errorhandler(404)
