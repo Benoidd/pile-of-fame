@@ -1811,7 +1811,7 @@ class PileOfFameApp {
         document.getElementById('autoUpdateCheckbox').checked = true;
         
         this.updateSubListWizardStep(1);
-        this.showModal(document.getElementById('subListsModal'));
+        this.showModal('subListsModal');
     }
     
     updateSubListWizardStep(step) {
