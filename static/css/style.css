@@ -1188,6 +1188,10 @@ body {
     .compact-header .main-title {
         max-width: 140px;
         font-size: 0.85rem;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.2;
     }
     
     .btn-compact {
@@ -1883,6 +1887,10 @@ body {
     .compact-header .main-title {
         font-size: 0.8rem;
         max-width: 120px;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.2;
     }
     
     .content-area {
