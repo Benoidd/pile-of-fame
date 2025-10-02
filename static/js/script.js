@@ -2005,7 +2005,7 @@ class PileOfFameApp {
             
             // Refresh lists and select the new sublist
             await this.loadLists();
-            this.selectList(result.sublist.id);
+            this.selectList(result.id);
         } catch (error) {
             console.error('Error creating sub list:', error);
             this.showError(error.message || 'Failed to create sub list');
