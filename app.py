@@ -21,6 +21,7 @@ class List(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False, unique=True)
     color_theme = db.Column(db.String(7), default='#3498db')  # Hex color code
+    is_sublist = db.Column(db.Boolean, default=False)  # Flag for sublist identification
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -32,6 +33,7 @@ class List(db.Model):
             'id': self.id,
             'name': self.name,
             'color_theme': self.color_theme or '#3498db',
+            'is_sublist': self.is_sublist or False,
             'created_at': self.created_at.isoformat(),
             'item_count': len(self.items)
         }
@@ -102,6 +104,35 @@ class ItemValue(db.Model):
     
     def __repr__(self):
         return f'<ItemValue {self.value}>'
+
+class SubList(db.Model):
+    __tablename__ = 'sublists'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    child_list_id = db.Column(db.Integer, db.ForeignKey('lists.id'), nullable=False, unique=True)
+    parent_list_id = db.Column(db.Integer, db.ForeignKey('lists.id'), nullable=False)
+    filter_column_id = db.Column(db.Integer, db.ForeignKey('columns.id'), nullable=False)
+    filter_value = db.Column(db.Text, nullable=False)  # The value to filter by
+    include_column_ids = db.Column(db.Text, nullable=False)  # JSON array of column IDs to copy
+    auto_update = db.Column(db.Boolean, default=True)  # Auto-sync when parent changes
+    last_synced_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'child_list_id': self.child_list_id,
+            'parent_list_id': self.parent_list_id,
+            'filter_column_id': self.filter_column_id,
+            'filter_value': self.filter_value,
+            'include_column_ids': json.loads(self.include_column_ids) if self.include_column_ids else [],
+            'auto_update': self.auto_update,
+            'last_synced_at': self.last_synced_at.isoformat() if self.last_synced_at else None,
+            'created_at': self.created_at.isoformat()
+        }
+    
+    def __repr__(self):
+        return f'<SubList child={self.child_list_id} parent={self.parent_list_id}>'
 
 # Initialize database - replaced @app.before_first_request (removed in Flask 3.x)
 
