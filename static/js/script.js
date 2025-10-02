@@ -1989,7 +1989,7 @@ class PileOfFameApp {
                     parent_list_id: parentListId,
                     filter_column_id: filterColumnId,
                     filter_value: filterValue,
-                    included_column_ids: selectedColumns,
+                    include_column_ids: selectedColumns,
                     auto_update: autoUpdate
                 })
             });
