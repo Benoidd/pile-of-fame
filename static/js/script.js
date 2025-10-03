@@ -708,7 +708,7 @@ class PileOfFameApp {
             case 'assigned_to':
                 return this.renderAssignedTo(value, item.id, column.id, column.name);
             default:
-                return this.renderCustom(value, item.id, column.id);
+                return this.renderCustom(value, item.id, column.id, column);
         }
     }
 
@@ -784,12 +784,33 @@ class PileOfFameApp {
         `;
     }
 
-    renderCustom(value, itemId, columnId) {
+    renderCustom(value, itemId, columnId, column) {
+        // Determine input type based on column options
+        let inputType = 'text';
+        let inputAttrs = '';
+        
+        if (column && column.options) {
+            try {
+                const options = typeof column.options === 'string' ? JSON.parse(column.options) : column.options;
+                if (options.dataType) {
+                    inputType = options.dataType;
+                }
+            } catch (e) {
+                console.warn('Could not parse column options:', e);
+            }
+        }
+        
+        // For number type, add step attribute for decimals
+        if (inputType === 'number') {
+            inputAttrs = 'step="any"';
+        }
+        
         return `
-            <input type="text" 
+            <input type="${inputType}" 
                    value="${this.escapeHtml(value)}" 
                    onchange="app.updateItemValue(${itemId}, ${columnId}, this.value)"
                    title="Custom field value"
+                   ${inputAttrs}
                    style="width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem;">
         `;
     }
@@ -857,6 +878,8 @@ class PileOfFameApp {
         // Reset form
         document.getElementById('customColumnName').value = '';
         document.getElementById('customColumnName').style.display = 'none';
+        document.getElementById('customDataTypeGroup').style.display = 'none';
+        document.getElementById('customDataType').value = 'text'; // Reset to text
         document.querySelectorAll('.column-type-btn').forEach(btn => {
             btn.classList.remove('selected');
         });
@@ -940,13 +963,17 @@ class PileOfFameApp {
         button.classList.add('selected');
         
         const customNameInput = document.getElementById('customColumnName');
+        const customDataTypeGroup = document.getElementById('customDataTypeGroup');
+        
         if (button.dataset.type === 'custom') {
             customNameInput.style.display = 'block';
             customNameInput.required = true;
+            customDataTypeGroup.style.display = 'block';
             customNameInput.focus();
         } else {
             customNameInput.style.display = 'none';
             customNameInput.required = false;
+            customDataTypeGroup.style.display = 'none';
         }
     }
 
@@ -1028,12 +1055,20 @@ class PileOfFameApp {
 
         try {
             this.setLoading(true);
+            
+            // Build options object for custom columns
+            let options = {};
+            if (type === 'custom') {
+                const dataType = document.getElementById('customDataType').value;
+                options = { dataType };
+            }
+            
             const response = await fetch(`/api/lists/${this.currentList.id}/columns`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ name, type })
+                body: JSON.stringify({ name, type, options })
             });
 
             if (!response.ok) {
