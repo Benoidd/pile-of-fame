@@ -474,11 +474,35 @@ def sync_sublist(sublist):
         
         # Get all items from parent list that match the filter
         matching_items = []
-        for item in parent_list.items:
-            for value in item.values:
-                if value.column_id == filter_column.id and value.value == sublist.filter_value:
-                    matching_items.append(item)
-                    break
+        
+        # Check if this is a date range filter (format: "START:END" or "NONE:END" or "START:NONE")
+        is_date_range = ':' in sublist.filter_value and filter_column.type == 'date'
+        
+        if is_date_range:
+            # Parse date range
+            parts = sublist.filter_value.split(':')
+            date_start = None if parts[0] == 'NONE' else parts[0]
+            date_end = None if parts[1] == 'NONE' else parts[1]
+            
+            for item in parent_list.items:
+                for value in item.values:
+                    if value.column_id == filter_column.id and value.value:
+                        item_date = value.value
+                        # Check if item date falls within the range
+                        if date_start and item_date < date_start:
+                            continue
+                        if date_end and item_date > date_end:
+                            continue
+                        # If we reach here, the date is in range
+                        matching_items.append(item)
+                        break
+        else:
+            # Regular exact match filtering
+            for item in parent_list.items:
+                for value in item.values:
+                    if value.column_id == filter_column.id and value.value == sublist.filter_value:
+                        matching_items.append(item)
+                        break
         
         # Get columns to include
         include_column_ids = json.loads(sublist.include_column_ids)

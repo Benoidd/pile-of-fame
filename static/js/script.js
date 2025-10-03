@@ -1857,16 +1857,31 @@ class PileOfFameApp {
             this.updateSubListWizardStep(2);
         } else if (this.currentSubListStep === 2) {
             const filterColumnId = document.getElementById('filterColumnSelect').value;
-            const filterValue = document.getElementById('filterValue').value.trim();
             
             if (!filterColumnId) {
                 this.showError('Please select a column to filter by');
                 return;
             }
             
-            if (!filterValue) {
-                this.showError('Please enter a filter value');
-                return;
+            const column = this.tempParentColumns.find(c => c.id === parseInt(filterColumnId));
+            
+            // Check if this is a date column with range filtering
+            if (column && column.type === 'date') {
+                const dateStart = document.getElementById('filterDateStart').value;
+                const dateEnd = document.getElementById('filterDateEnd').value;
+                
+                if (!dateStart && !dateEnd) {
+                    this.showError('Please select at least a start or end date');
+                    return;
+                }
+            } else {
+                // Regular filter validation
+                const filterValue = document.getElementById('filterValue').value.trim();
+                
+                if (!filterValue) {
+                    this.showError('Please enter a filter value');
+                    return;
+                }
             }
             
             this.selectedFilterColumn = parseInt(filterColumnId);
@@ -1908,10 +1923,16 @@ class PileOfFameApp {
     }
     
     handleFilterColumnChange(filterColumnId) {
+        const regularGroup = document.getElementById('regularFilterGroup');
+        const dateRangeGroup = document.getElementById('dateRangeFilterGroup');
+        
+        // Safety check: ensure elements exist
+        if (!regularGroup || !dateRangeGroup) return;
+        
         if (!filterColumnId) {
             // Hide both filter groups if no column selected
-            document.getElementById('regularFilterGroup').style.display = 'none';
-            document.getElementById('dateRangeFilterGroup').style.display = 'none';
+            regularGroup.style.display = 'none';
+            dateRangeGroup.style.display = 'none';
             return;
         }
         
@@ -1921,17 +1942,20 @@ class PileOfFameApp {
         // Check if this is a date column
         if (column.type === 'date') {
             // Show date range inputs, hide regular filter
-            document.getElementById('regularFilterGroup').style.display = 'none';
-            document.getElementById('dateRangeFilterGroup').style.display = 'block';
+            regularGroup.style.display = 'none';
+            dateRangeGroup.style.display = 'block';
             // Clear regular filter value
-            document.getElementById('filterValue').value = '';
+            const filterValue = document.getElementById('filterValue');
+            if (filterValue) filterValue.value = '';
         } else {
             // Show regular filter, hide date range
-            document.getElementById('regularFilterGroup').style.display = 'block';
-            document.getElementById('dateRangeFilterGroup').style.display = 'none';
+            regularGroup.style.display = 'block';
+            dateRangeGroup.style.display = 'none';
             // Clear date range values
-            document.getElementById('filterDateStart').value = '';
-            document.getElementById('filterDateEnd').value = '';
+            const dateStart = document.getElementById('filterDateStart');
+            const dateEnd = document.getElementById('filterDateEnd');
+            if (dateStart) dateStart.value = '';
+            if (dateEnd) dateEnd.value = '';
             // Load suggestions for non-date columns
             this.loadFilterValueSuggestions(filterColumnId);
         }
@@ -2000,7 +2024,6 @@ class PileOfFameApp {
         const name = document.getElementById('sublistName').value.trim();
         const parentListId = this.selectedParentList;
         const filterColumnId = this.selectedFilterColumn;
-        const filterValue = document.getElementById('filterValue').value.trim();
         const autoUpdate = document.getElementById('autoUpdateCheckbox').checked;
         
         // Get selected column IDs
@@ -2011,6 +2034,19 @@ class PileOfFameApp {
         if (selectedColumns.length === 0) {
             this.showError('Please select at least one column to include');
             return;
+        }
+        
+        // Determine if this is a date range filter
+        const column = this.tempParentColumns.find(c => c.id === filterColumnId);
+        let filterValue, dateStart, dateEnd;
+        
+        if (column && column.type === 'date') {
+            dateStart = document.getElementById('filterDateStart').value;
+            dateEnd = document.getElementById('filterDateEnd').value;
+            // For date ranges, we'll store a special format
+            filterValue = `${dateStart || 'NONE'}:${dateEnd || 'NONE'}`;
+        } else {
+            filterValue = document.getElementById('filterValue').value.trim();
         }
         
         try {
