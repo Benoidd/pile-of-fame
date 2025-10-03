@@ -288,10 +288,27 @@
                             <option value="">Choose a column...</option>
                         </select>
                     </div>
-                    <div class="form-group">
+                    <div id="regularFilterGroup" class="form-group">
                         <label>Filter Value *</label>
-                        <input type="text" id="filterValue" list="filterValueSuggestions" required placeholder="E.g., Completed, Thomas...">
+                        <input type="text" id="filterValue" list="filterValueSuggestions" placeholder="E.g., Completed, Thomas...">
                         <datalist id="filterValueSuggestions"></datalist>
+                    </div>
+                    <div id="dateRangeFilterGroup" class="form-group" style="display: none;">
+                        <label>Date Range *</label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <div style="flex: 1;">
+                                <label style="font-size: 0.85rem; opacity: 0.8;">From</label>
+                                <input type="date" id="filterDateStart" style="width: 100%;">
+                            </div>
+                            <span style="padding-top: 20px;">→</span>
+                            <div style="flex: 1;">
+                                <label style="font-size: 0.85rem; opacity: 0.8;">To</label>
+                                <input type="date" id="filterDateEnd" style="width: 100%;">
+                            </div>
+                        </div>
+                        <p style="font-size: 0.85rem; opacity: 0.7; margin-top: 8px;">
+                            💡 Tip: Leave empty to include all dates from that point (e.g., "From 2025-01-01" = all of 2025 onwards)
+                        </p>
                     </div>
                 </div>
                 

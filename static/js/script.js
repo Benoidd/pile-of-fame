@@ -183,9 +183,9 @@ class PileOfFameApp {
             this.loadParentListColumns(e.target.value);
         });
         
-        // Filter column selection triggers value suggestions
+        // Filter column selection triggers value suggestions and shows appropriate filter UI
         document.getElementById('filterColumnSelect').addEventListener('change', (e) => {
-            this.loadFilterValueSuggestions(e.target.value);
+            this.handleFilterColumnChange(e.target.value);
         });
         
         // Sublist banner buttons
@@ -1904,6 +1904,36 @@ class PileOfFameApp {
         } catch (error) {
             console.error('Error loading columns:', error);
             this.showError('Failed to load columns from parent list');
+        }
+    }
+    
+    handleFilterColumnChange(filterColumnId) {
+        if (!filterColumnId) {
+            // Hide both filter groups if no column selected
+            document.getElementById('regularFilterGroup').style.display = 'none';
+            document.getElementById('dateRangeFilterGroup').style.display = 'none';
+            return;
+        }
+        
+        const column = this.tempParentColumns.find(c => c.id === parseInt(filterColumnId));
+        if (!column) return;
+        
+        // Check if this is a date column
+        if (column.type === 'date') {
+            // Show date range inputs, hide regular filter
+            document.getElementById('regularFilterGroup').style.display = 'none';
+            document.getElementById('dateRangeFilterGroup').style.display = 'block';
+            // Clear regular filter value
+            document.getElementById('filterValue').value = '';
+        } else {
+            // Show regular filter, hide date range
+            document.getElementById('regularFilterGroup').style.display = 'block';
+            document.getElementById('dateRangeFilterGroup').style.display = 'none';
+            // Clear date range values
+            document.getElementById('filterDateStart').value = '';
+            document.getElementById('filterDateEnd').value = '';
+            // Load suggestions for non-date columns
+            this.loadFilterValueSuggestions(filterColumnId);
         }
     }
     
