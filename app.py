@@ -461,6 +461,9 @@ def move_item(item_id):
 def sync_sublist(sublist):
     """Synchronize a sublist with its parent list based on filter criteria"""
     try:
+        # Rollback any pending transaction to start fresh
+        db.session.rollback()
+        
         # Get parent list and filter column
         parent_list = List.query.get(sublist.parent_list_id)
         filter_column = Column.query.get(sublist.filter_column_id)
@@ -480,8 +483,17 @@ def sync_sublist(sublist):
         # Get columns to include
         include_column_ids = json.loads(sublist.include_column_ids)
         
-        # Clear existing items in child list
-        Item.query.filter_by(list_id=child_list.id).delete()
+        # Clear existing items and values in child list
+        # Delete item_values first (foreign key constraint)
+        db.session.execute(
+            db.text("DELETE FROM item_values WHERE item_id IN (SELECT id FROM items WHERE list_id = :list_id)"),
+            {"list_id": child_list.id}
+        )
+        # Then delete items
+        db.session.execute(
+            db.text("DELETE FROM items WHERE list_id = :list_id"),
+            {"list_id": child_list.id}
+        )
         db.session.flush()  # Ensure deletes are processed before inserts
         
         # Create new items in child list
