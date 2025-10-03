@@ -1785,8 +1785,8 @@ class PileOfFameApp {
 
     // Sub Lists Wizard System
     showSubListsModal() {
-        // Reset wizard to step 1
-        this.currentSubListStep = 1;
+        // Reset wizard to intro step (step 0)
+        this.currentSubListStep = 0;
         this.selectedParentList = null;
         this.selectedFilterColumn = null;
         
@@ -1803,14 +1803,14 @@ class PileOfFameApp {
             }
         });
         
-        // Reset and show step 1
+        // Reset form fields
         document.getElementById('sublistName').value = '';
         document.getElementById('parentListSelect').value = '';
         document.getElementById('filterColumnSelect').value = '';
         document.getElementById('filterValue').value = '';
         document.getElementById('autoUpdateCheckbox').checked = true;
         
-        this.updateSubListWizardStep(1);
+        this.updateSubListWizardStep(0);
         this.showModal('subListsModal');
     }
     
@@ -1828,14 +1828,17 @@ class PileOfFameApp {
         const nextBtn = document.getElementById('sublistNextBtn');
         const createBtn = document.getElementById('sublistCreateBtn');
         
-        prevBtn.style.display = step > 1 ? 'inline-block' : 'none';
+        prevBtn.style.display = step > 0 ? 'inline-block' : 'none';
         nextBtn.style.display = step < 3 ? 'inline-block' : 'none';
         createBtn.style.display = step === 3 ? 'inline-block' : 'none';
     }
     
     async subListWizardNext() {
         // Validate current step before proceeding
-        if (this.currentSubListStep === 1) {
+        if (this.currentSubListStep === 0) {
+            // Intro step - just move to step 1
+            this.updateSubListWizardStep(1);
+        } else if (this.currentSubListStep === 1) {
             const name = document.getElementById('sublistName').value.trim();
             const parentListId = document.getElementById('parentListSelect').value;
             

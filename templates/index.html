@@ -247,7 +247,28 @@
                 <button class="close" type="button">&times;</button>
             </div>
             <form id="subListForm">
-                <div id="sublistStep1" class="sublist-step">
+                <div id="sublistStep0" class="sublist-step">
+                    <div style="padding: 20px; text-align: center;">
+                        <div style="font-size: 3rem; margin-bottom: 20px;">📋✨</div>
+                        <h3 style="margin-bottom: 15px; color: #2c3e50;">What are Sub Lists?</h3>
+                        <p style="font-size: 0.95rem; line-height: 1.6; margin-bottom: 15px; text-align: left;">
+                            Sub Lists create <strong>filtered views</strong> of your existing lists. They automatically update when the parent list changes!
+                        </p>
+                        <div style="text-align: left; background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                            <p style="margin-bottom: 10px; font-weight: 600;">📌 Use Cases:</p>
+                            <ul style="margin: 0; padding-left: 20px; line-height: 1.8;">
+                                <li>View all <strong>completed</strong> items from 2025</li>
+                                <li>See tasks <strong>assigned</strong> to a specific person</li>
+                                <li>Filter by any column value (status, rating, date, etc.)</li>
+                            </ul>
+                        </div>
+                        <p style="font-size: 0.9rem; opacity: 0.8; margin-bottom: 20px;">
+                            The wizard will guide you through creating a filtered view in 3 simple steps.
+                        </p>
+                    </div>
+                </div>
+                
+                <div id="sublistStep1" class="sublist-step" style="display: none;">
                     <div class="form-group">
                         <label>Sub List Name *</label>
                         <input type="text" id="sublistName" required placeholder="E.g., Completed 2025, Thomas Tasks..." maxlength="100">

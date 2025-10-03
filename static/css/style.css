@@ -428,15 +428,15 @@ body {
 /* .list-info no longer used - count is now part of title */
 
 .btn-compact {
-    padding: 6px 10px;
-    font-size: 0.8rem;
+    padding: 5px 8px;
+    font-size: 0.75rem;
     white-space: nowrap;
     min-width: auto;
-    gap: 5px;
+    gap: 4px;
 }
 
 .btn-compact span {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
 }
 
 .main-title-section {
