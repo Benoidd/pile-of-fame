@@ -1068,6 +1068,12 @@ body {
         height: calc(100vh - 160px);
     }
     
+    /* Account for sublist banner */
+    .sublist-banner + .content-area,
+    .compact-header + .sublist-banner + .content-area {
+        height: calc(100vh - 220px);
+    }
+    
     /* Better mobile table handling */
     .items-table-container {
         overflow-x: auto;
@@ -1219,6 +1225,12 @@ body {
     
     .compact-header + .content-area {
         height: calc(100vh - 110px);
+    }
+    
+    /* Account for sublist banner on mobile */
+    .sublist-banner + .content-area,
+    .compact-header + .sublist-banner + .content-area {
+        height: calc(100vh - 170px);
     }
     
     /* More compact table */
@@ -1942,6 +1954,12 @@ body {
     .content-area {
         padding: 6px 10px;
         height: calc(100vh - 105px);
+    }
+    
+    /* Account for sublist banner on very small screens */
+    .sublist-banner + .content-area,
+    .compact-header + .sublist-banner + .content-area {
+        height: calc(100vh - 155px);
     }
     
     .items-table {
