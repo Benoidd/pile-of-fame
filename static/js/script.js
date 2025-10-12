@@ -237,9 +237,10 @@ class PileOfFameApp {
             this.closeMobileSidebar();
         });
         
-        // Window resize listener for header scrollable check
+        // Window resize listener for header scrollable check and content height adjustment
         window.addEventListener('resize', () => {
             this.checkHeaderScrollable();
+            this.adjustContentHeight();
         });
 
         // Column type selection
@@ -523,6 +524,9 @@ class PileOfFameApp {
             } catch (error) {
                 console.error('Error loading sublist metadata:', error);
             }
+            
+            // Adjust content area height dynamically on mobile
+            setTimeout(() => this.adjustContentHeight(), 100);
         } else {
             // Hide sublist banner and enable buttons for regular lists
             banner.style.display = 'none';
@@ -531,7 +535,39 @@ class PileOfFameApp {
             addItemBtn.style.opacity = '1';
             addColumnBtn.style.opacity = '1';
             this.currentSublistParent = null;
+            
+            // Reset content area height
+            setTimeout(() => this.adjustContentHeight(), 100);
         }
+    }
+    
+    adjustContentHeight() {
+        const contentArea = document.querySelector('.content-area');
+        const header = document.querySelector('.main-header');
+        const banner = document.getElementById('sublistBanner');
+        
+        if (!contentArea || !header) return;
+        
+        // Calculate heights
+        const headerHeight = header.offsetHeight;
+        const bannerHeight = (banner && banner.style.display !== 'none') ? banner.offsetHeight : 0;
+        const mobileTopOffset = window.innerWidth <= 768 ? 70 : 0; // Mobile sidebar toggle space
+        
+        // Set dynamic height
+        const totalOffset = headerHeight + bannerHeight + mobileTopOffset + 20; // 20px buffer
+        const calculatedHeight = `calc(100vh - ${totalOffset}px)`;
+        
+        console.log('Adjusting content height:', {
+            headerHeight,
+            bannerHeight,
+            mobileTopOffset,
+            totalOffset,
+            windowWidth: window.innerWidth,
+            calculatedHeight
+        });
+        
+        contentArea.style.height = calculatedHeight;
+        contentArea.style.flex = '0 1 auto'; // Override flex to use explicit height
     }
 
     applyListColorTheme(colorTheme) {

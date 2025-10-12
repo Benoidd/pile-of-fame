@@ -513,6 +513,7 @@ body {
     overflow-y: auto;
     background: var(--bg-secondary);
     transition: background-color 0.3s ease;
+    min-height: 0; /* Allow flex item to shrink below content size */
 }
 
 .empty-state {
@@ -1059,17 +1060,26 @@ body {
     
     .content-area {
         padding: 15px 20px;
-        height: calc(100vh - 180px);
+        flex: 1;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+        min-height: 0;
+    }
+    
+    /* Remove flex when we need specific height */
+    .main-header + .content-area {
+        flex: 0 1 auto;
+        height: calc(100vh - 180px);
     }
     
     .compact-header + .content-area {
+        flex: 0 1 auto;
         height: calc(100vh - 160px);
     }
     
     /* Account for sublist banner - add 60px for banner height */
     .compact-header + .sublist-banner + .content-area {
+        flex: 0 1 auto;
         height: calc(100vh - 220px) !important;
     }
     
@@ -1219,15 +1229,23 @@ body {
     /* Reduce content padding */
     .content-area {
         padding: 8px 12px;
+        flex: 1;
+        min-height: 0;
+    }
+    
+    .main-header + .content-area {
+        flex: 0 1 auto;
         height: calc(100vh - 130px);
     }
     
     .compact-header + .content-area {
+        flex: 0 1 auto;
         height: calc(100vh - 110px);
     }
     
     /* Account for sublist banner on mobile - add 60px for banner */
     .compact-header + .sublist-banner + .content-area {
+        flex: 0 1 auto;
         height: calc(100vh - 170px) !important;
     }
     
@@ -1951,11 +1969,23 @@ body {
     
     .content-area {
         padding: 6px 10px;
+        flex: 1;
+        min-height: 0;
+    }
+    
+    .main-header + .content-area {
+        flex: 0 1 auto;
+        height: calc(100vh - 125px);
+    }
+    
+    .compact-header + .content-area {
+        flex: 0 1 auto;
         height: calc(100vh - 105px);
     }
     
     /* Account for sublist banner on very small screens - add 50px for compact banner */
     .compact-header + .sublist-banner + .content-area {
+        flex: 0 1 auto;
         height: calc(100vh - 155px) !important;
     }
     
