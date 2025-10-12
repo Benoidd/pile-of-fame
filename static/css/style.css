@@ -1068,10 +1068,9 @@ body {
         height: calc(100vh - 160px);
     }
     
-    /* Account for sublist banner */
-    .sublist-banner + .content-area,
+    /* Account for sublist banner - add 60px for banner height */
     .compact-header + .sublist-banner + .content-area {
-        height: calc(100vh - 220px);
+        height: calc(100vh - 220px) !important;
     }
     
     /* Better mobile table handling */
@@ -1227,10 +1226,9 @@ body {
         height: calc(100vh - 110px);
     }
     
-    /* Account for sublist banner on mobile */
-    .sublist-banner + .content-area,
+    /* Account for sublist banner on mobile - add 60px for banner */
     .compact-header + .sublist-banner + .content-area {
-        height: calc(100vh - 170px);
+        height: calc(100vh - 170px) !important;
     }
     
     /* More compact table */
@@ -1956,10 +1954,9 @@ body {
         height: calc(100vh - 105px);
     }
     
-    /* Account for sublist banner on very small screens */
-    .sublist-banner + .content-area,
+    /* Account for sublist banner on very small screens - add 50px for compact banner */
     .compact-header + .sublist-banner + .content-area {
-        height: calc(100vh - 155px);
+        height: calc(100vh - 155px) !important;
     }
     
     .items-table {
@@ -1978,6 +1975,7 @@ body {
     border-bottom: 2px solid #ffc107;
     padding: 12px 20px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    flex-shrink: 0;
 }
 
 [data-theme="dark"] .sublist-banner {
@@ -2090,5 +2088,39 @@ body {
     .column-checkbox-label {
         padding: 6px 10px;
         font-size: 0.9rem;
+    }
+}
+
+/* Responsive Sublist Banner */
+@media (max-width: 768px) {
+    .sublist-banner {
+        padding: 10px 15px;
+    }
+    
+    .sublist-banner-content {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .sublist-actions {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sublist-banner {
+        padding: 8px 12px;
+    }
+    
+    .sublist-icon {
+        font-size: 1.2rem;
+    }
+    
+    .sublist-info strong {
+        font-size: 0.85rem;
+    }
+    
+    .sublist-info span {
+        font-size: 0.8rem;
     }
 }
