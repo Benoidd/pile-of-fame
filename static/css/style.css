@@ -1182,8 +1182,14 @@ body {
         min-height: 40px;
     }
     
+    .header-scroll-container {
+        overflow-x: visible !important;
+    }
+    
     .compact-header .header-content {
         gap: 8px;
+        min-width: auto;
+        flex-wrap: wrap;
     }
     
     .compact-header .main-title {
@@ -1885,6 +1891,15 @@ body {
     .compact-header {
         min-height: 35px;
         padding: 3px 10px 3px 55px;
+    }
+    
+    .header-scroll-container {
+        overflow-x: visible !important;
+    }
+    
+    .compact-header .header-content {
+        min-width: auto;
+        flex-wrap: wrap;
     }
     
     .compact-header .main-actions {
