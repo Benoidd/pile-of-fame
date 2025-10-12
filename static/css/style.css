@@ -779,6 +779,7 @@ body {
     display: flex;
     gap: 10px;
     justify-content: flex-end;
+    flex-wrap: wrap;
 }
 
 /* Column type buttons */
@@ -1248,15 +1249,25 @@ body {
         font-size: 14px;
     }
     
+    /* Better form button layout on mobile */
+    .form-actions {
+        gap: 8px;
+    }
+    
+    .form-actions .btn {
+        flex: 1;
+        min-width: 90px;
+    }
+    
     /* Ultra compact action buttons on mobile - 5 buttons in 2-3 layout */
     .compact-header .main-actions {
-        gap: 4px;
+        gap: 5px;
         flex-wrap: wrap;
-        max-width: 330px;
+        width: 100%;
     }
     
     .compact-header .main-actions .btn-compact {
-        padding: 6px 8px;
+        padding: 6px 6px;
         font-size: 0.7rem;
         min-width: 0;
         white-space: nowrap;
@@ -1264,18 +1275,18 @@ body {
     
     .compact-header .main-actions .btn-compact:nth-child(1),
     .compact-header .main-actions .btn-compact:nth-child(2) {
-        flex: 0 0 calc(50% - 2px);
+        flex: 0 0 calc(50% - 5px);
     }
     
     .compact-header .main-actions .btn-compact:nth-child(3),
     .compact-header .main-actions .btn-compact:nth-child(4),
     .compact-header .main-actions .btn-compact:nth-child(5) {
-        flex: 0 0 calc(33.333% - 3px);
+        flex: 0 0 calc(33.333% - 5px);
     }
     
     .compact-header .main-actions .btn-compact span {
         font-size: 0.85rem;
-        margin-right: 3px;
+        margin-right: 2px;
     }
     
     .compact-header .main-title-section {
@@ -1877,31 +1888,31 @@ body {
     }
     
     .compact-header .main-actions {
-        gap: 3px;
+        gap: 4px;
         flex-wrap: wrap;
-        max-width: 300px;
+        width: 100%;
     }
     
     .compact-header .main-actions .btn-compact {
-        padding: 5px 6px;
+        padding: 5px 4px;
         font-size: 0.6rem;
         white-space: nowrap;
     }
     
     .compact-header .main-actions .btn-compact:nth-child(1),
     .compact-header .main-actions .btn-compact:nth-child(2) {
-        flex: 0 0 calc(50% - 2px);
+        flex: 0 0 calc(50% - 4px);
     }
     
     .compact-header .main-actions .btn-compact:nth-child(3),
     .compact-header .main-actions .btn-compact:nth-child(4),
     .compact-header .main-actions .btn-compact:nth-child(5) {
-        flex: 0 0 calc(33.333% - 2px);
+        flex: 0 0 calc(33.333% - 4px);
     }
     
     .compact-header .main-actions .btn-compact span {
         font-size: 0.75rem;
-        margin-right: 2px;
+        margin-right: 1px;
     }
     
     .compact-header .main-title {
