@@ -231,6 +231,11 @@ class PileOfFameApp {
             this.updateList();
         });
 
+        document.getElementById('copyListForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.copyList();
+        });
+
         // Theme toggle
         document.getElementById('themeToggle').addEventListener('click', () => {
             this.toggleTheme();
@@ -939,6 +944,70 @@ class PileOfFameApp {
         document.getElementById('editListName').value = list.name;
         document.getElementById('editListColor').value = list.color_theme || '#3498db';
         this.showModal('editListModal');
+    }
+
+    showCopyListModal() {
+        if (!this.currentList) {
+            this.showError('Please select a list first');
+            return;
+        }
+
+        // Set the source list name for display
+        document.getElementById('sourceListName').textContent = this.currentList.name;
+        
+        // Pre-fill with suggested copy name
+        const copyInput = document.getElementById('copyListName');
+        copyInput.value = `${this.currentList.name} (Copy)`;
+        
+        this.showModal('copyListModal');
+        
+        // Select the text so user can easily replace it
+        setTimeout(() => copyInput.select(), 100);
+    }
+
+    async copyList() {
+        const newName = document.getElementById('copyListName').value.trim();
+        
+        if (!newName) {
+            this.showError('Please enter a name for the copied list');
+            return;
+        }
+
+        if (!this.currentList) {
+            this.showError('No list selected to copy');
+            return;
+        }
+
+        this.setLoading(true);
+        
+        try {
+            const response = await fetch(`/api/lists/${this.currentList.id}/copy`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ new_name: newName })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to copy list');
+            }
+
+            const copiedList = await response.json();
+            
+            this.closeModal('copyListModal');
+            this.showNotification(`List copied successfully as "${newName}"`, 'success');
+            
+            // Reload lists and select the new copied list
+            await this.loadLists();
+            await this.selectList(copiedList.id);
+        } catch (error) {
+            console.error('Error copying list:', error);
+            this.showError('Failed to copy list: ' + error.message);
+        } finally {
+            this.setLoading(false);
+        }
     }
 
     async updateList() {

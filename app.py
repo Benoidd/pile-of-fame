@@ -243,6 +243,78 @@ def delete_list(list_id):
         app.logger.error(f"Error deleting list {list_id}: {str(e)}")
         return jsonify({'error': 'Failed to delete list'}), 500
 
+@app.route('/api/lists/<int:list_id>/copy', methods=['POST'])
+def copy_list(list_id):
+    """Copy a list with all its columns and items. If copying a sublist, it becomes a regular list."""
+    try:
+        data = request.get_json()
+        new_name = data.get('new_name', '').strip()
+        
+        if not new_name:
+            return jsonify({'error': 'New list name is required'}), 400
+        
+        # Check if new name already exists
+        existing_list = List.query.filter_by(name=new_name).first()
+        if existing_list:
+            return jsonify({'error': 'A list with this name already exists'}), 400
+        
+        # Get the source list
+        source_list = List.query.get_or_404(list_id)
+        
+        # Create new list (always as a regular list, not a sublist)
+        new_list = List(
+            name=new_name,
+            color_theme=source_list.color_theme,
+            is_sublist=False  # Always create as regular list, even if source was sublist
+        )
+        db.session.add(new_list)
+        db.session.flush()  # Get the new list ID
+        
+        # Copy all columns
+        source_columns = Column.query.filter_by(list_id=list_id).order_by(Column.created_at).all()
+        column_mapping = {}  # Map old column IDs to new column IDs
+        
+        for source_col in source_columns:
+            new_col = Column(
+                list_id=new_list.id,
+                name=source_col.name,
+                type=source_col.type,
+                options=source_col.options
+            )
+            db.session.add(new_col)
+            db.session.flush()
+            column_mapping[source_col.id] = new_col.id
+        
+        # Copy all items and their values
+        source_items = Item.query.filter_by(list_id=list_id).order_by(Item.created_at).all()
+        
+        for source_item in source_items:
+            new_item = Item(
+                list_id=new_list.id,
+                title=source_item.title
+            )
+            db.session.add(new_item)
+            db.session.flush()
+            
+            # Copy item values
+            source_values = ItemValue.query.filter_by(item_id=source_item.id).all()
+            for source_value in source_values:
+                if source_value.column_id in column_mapping:
+                    new_value = ItemValue(
+                        item_id=new_item.id,
+                        column_id=column_mapping[source_value.column_id],
+                        value=source_value.value
+                    )
+                    db.session.add(new_value)
+        
+        db.session.commit()
+        return jsonify(new_list.to_dict()), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Error copying list {list_id}: {str(e)}")
+        return jsonify({'error': 'Failed to copy list'}), 500
+
 # Columns API
 @app.route('/api/lists/<int:list_id>/columns', methods=['GET'])
 def get_columns(list_id):
