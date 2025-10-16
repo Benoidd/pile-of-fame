@@ -2057,19 +2057,53 @@ body {
 }
 
 @media (max-width: 768px) {
+    .sublist-banner {
+        padding: 6px 10px;
+    }
+    
     .sublist-banner-content {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+    
+    .sublist-icon {
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+    
+    .sublist-info {
+        flex: 1;
+        min-width: 0;
+        gap: 0;
+    }
+    
+    .sublist-info strong {
+        font-size: 0.7rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .sublist-info span {
+        font-size: 0.65rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     
     .sublist-actions {
-        width: 100%;
-        flex-direction: column;
+        display: flex;
+        flex-direction: row;
+        gap: 4px;
+        flex-shrink: 0;
     }
     
     .sublist-actions button {
-        width: 100%;
+        padding: 4px 8px;
+        font-size: 0.65rem;
+        white-space: nowrap;
     }
 }
 
@@ -2121,36 +2155,26 @@ body {
     }
 }
 
-/* Responsive Sublist Banner */
-@media (max-width: 768px) {
-    .sublist-banner {
-        padding: 10px 15px;
-    }
-    
-    .sublist-banner-content {
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-    
-    .sublist-actions {
-        gap: 8px;
-    }
-}
-
+/* Extra compact for very small screens */
 @media (max-width: 480px) {
     .sublist-banner {
-        padding: 8px 12px;
+        padding: 5px 8px;
     }
     
     .sublist-icon {
-        font-size: 1.2rem;
+        font-size: 0.9rem;
     }
     
     .sublist-info strong {
-        font-size: 0.85rem;
+        font-size: 0.65rem;
     }
     
     .sublist-info span {
-        font-size: 0.8rem;
+        font-size: 0.6rem;
+    }
+    
+    .sublist-actions button {
+        padding: 3px 6px;
+        font-size: 0.6rem;
     }
 }
