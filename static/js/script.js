@@ -66,6 +66,15 @@ class PileOfFameApp {
                 requires: ['date'],
                 category: 'analytics',
                 type: 'widget'
+            },
+            {
+                id: 'copy_list',
+                name: 'Copy List',
+                description: 'Create a duplicate of this list with all its columns and items',
+                icon: '📋',
+                requires: [],
+                category: 'list_management',
+                type: 'action'
             }
         ];
     }
@@ -1367,6 +1376,9 @@ class PileOfFameApp {
                     break;
                 case 'sort_by_date':
                     this.sortByDate();
+                    break;
+                case 'copy_list':
+                    this.showCopyListModal();
                     break;
                 default:
                     this.showError('Feature not implemented yet');

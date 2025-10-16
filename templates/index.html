@@ -346,6 +346,29 @@
         </div>
     </div>
 
+    <!-- Copy List Modal -->
+    <div id="copyListModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">📋 Copy List</h3>
+                <button class="close" type="button">&times;</button>
+            </div>
+            <form id="copyListForm">
+                <div class="form-group">
+                    <label for="copyListName">New List Name *</label>
+                    <input type="text" id="copyListName" required placeholder="Enter name for the copied list..." maxlength="100">
+                    <p style="font-size: 0.85rem; opacity: 0.7; margin-top: 5px;">
+                        All columns and items from "<span id="sourceListName"></span>" will be copied to the new list.
+                    </p>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary close">Cancel</button>
+                    <button type="submit" class="btn btn-success">Copy List</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Features Modal -->
     <div id="featuresModal" class="modal" style="display: none;">
         <div class="modal-content">
