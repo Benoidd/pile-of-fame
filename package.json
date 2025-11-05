@@ -1,16 +1,64 @@
 {
-  "name": "workspace",
+  "name": "pile-of-fame",
   "version": "1.0.0",
+  "description": "Track your entertainment media (games, movies, books, TV shows) with customizable lists and columns",
   "main": "main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:dir": "electron-builder --win --dir"
   },
-  "keywords": [],
+  "keywords": ["media", "tracker", "entertainment", "desktop"],
   "author": "",
-  "license": "ISC",
-  "description": "",
+  "license": "MIT",
   "dependencies": {
     "cross-env": "^10.0.0",
     "electron": "^37.3.1"
+  },
+  "devDependencies": {
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.pileoffame.app",
+    "productName": "Pile of Fame",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app.py",
+      "models.py",
+      "database.py",
+      "templates/**/*",
+      "static/**/*",
+      "requirements.txt",
+      "pile_of_fame.db",
+      "!node_modules/**/*",
+      "!dist/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "static/logo.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Pile of Fame"
+    },
+    "portable": {
+      "artifactName": "PileOfFame-Portable.exe"
+    }
   }
 }
