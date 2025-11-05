@@ -55,17 +55,23 @@ function setupPythonDependencies() {
 
 function installDependencies() {
     return new Promise((resolve, reject) => {
-        // In packaged app, requirements.txt is in app.asar.unpacked
-        let requirementsPath = path.join(__dirname, 'requirements.txt');
+        // Detect if we're in a packaged app (check if path contains app.asar)
+        const isPackaged = __dirname.includes('app.asar');
+        let requirementsPath;
         
-        // Check if we're in a packaged app and need to use .unpacked path
-        if (!fs.existsSync(requirementsPath)) {
+        if (isPackaged) {
+            // Always use unpacked path in packaged builds
             const unpackedPath = __dirname.replace('app.asar', 'app.asar.unpacked');
             requirementsPath = path.join(unpackedPath, 'requirements.txt');
+            console.log('Running in packaged mode, using unpacked path');
+        } else {
+            // Development mode - use regular path
+            requirementsPath = path.join(__dirname, 'requirements.txt');
+            console.log('Running in development mode');
         }
         
         if (!fs.existsSync(requirementsPath)) {
-            reject(new Error('requirements.txt not found'));
+            reject(new Error(`requirements.txt not found at: ${requirementsPath}`));
             return;
         }
         

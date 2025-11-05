@@ -75,16 +75,24 @@ async function createWindow() {
 }
 
 function startFlaskServer() {
-    // In packaged app, Python files are in app.asar.unpacked
-    let pythonScript = path.join(__dirname, 'app.py');
-    let workingDir = __dirname;
-    
-    // Check if we're in a packaged app and need to use .unpacked path
     const fs = require('fs');
-    if (!fs.existsSync(pythonScript)) {
+    
+    // Detect if we're in a packaged app (check if path contains app.asar)
+    const isPackaged = __dirname.includes('app.asar');
+    let pythonScript;
+    let workingDir;
+    
+    if (isPackaged) {
+        // Always use unpacked path in packaged builds
         const unpackedPath = __dirname.replace('app.asar', 'app.asar.unpacked');
         pythonScript = path.join(unpackedPath, 'app.py');
         workingDir = unpackedPath;
+        console.log('Running in packaged mode, using unpacked path');
+    } else {
+        // Development mode - use regular path
+        pythonScript = path.join(__dirname, 'app.py');
+        workingDir = __dirname;
+        console.log('Running in development mode');
     }
     
     console.log(`Starting Flask from: ${pythonScript}`);

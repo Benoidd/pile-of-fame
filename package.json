@@ -40,7 +40,9 @@
     ],
     "asarUnpack": [
       "requirements.txt",
-      "*.py"
+      "*.py",
+      "templates",
+      "static"
     ],
     "win": {
       "target": [
