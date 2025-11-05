@@ -8,10 +8,16 @@
     "build": "electron-builder --win",
     "build:dir": "electron-builder --win --dir"
   },
-  "keywords": ["media", "tracker", "entertainment", "desktop"],
+  "keywords": [
+    "media",
+    "tracker",
+    "entertainment",
+    "desktop"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@octokit/rest": "^22.0.1",
     "cross-env": "^10.0.0",
     "electron": "^37.3.1"
   },
@@ -48,11 +54,15 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "static/logo.png"
