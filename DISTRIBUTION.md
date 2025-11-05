@@ -20,7 +20,14 @@ This guide explains how to package and share the Pile of Fame app with friends w
 
 3. **What your friend needs**:
    - Python 3.11+ installed ([python.org](https://www.python.org/downloads/))
-   - That's it! The portable version includes everything else
+   - **IMPORTANT:** They must check "Add Python to PATH" during Python installation
+   - That's it! The app will automatically install Flask and SQLAlchemy on first run
+
+4. **First run**:
+   - When your friend first runs the app, it will show a "Setting up dependencies..." screen
+   - This automatically installs required Python packages (Flask, SQLAlchemy)
+   - Takes about 30-60 seconds on first launch
+   - Subsequent launches are instant!
 
 ### Option 2: Share the Installer
 
@@ -42,6 +49,13 @@ This guide explains how to package and share the Pile of Fame app with friends w
 
 4. **What your friend needs**:
    - Python 3.11+ installed ([python.org](https://www.python.org/downloads/))
+   - **IMPORTANT:** They must check "Add Python to PATH" during Python installation
+
+5. **First run**:
+   - When your friend first runs the app, it will show a "Setting up dependencies..." screen
+   - This automatically installs required Python packages (Flask, SQLAlchemy)
+   - Takes about 30-60 seconds on first launch
+   - Subsequent launches are instant!
 
 ### Option 3: Share the Entire Project (For Tech-Savvy Friends)
 
@@ -74,14 +88,18 @@ Hi! I've built an app called "Pile of Fame" for tracking games, movies, books, a
 
 📥 Download: [Your shared link]
 
-🔧 You'll need:
-- Python 3.11 or higher (download from python.org)
-- Check "Add Python to PATH" during Python installation
+🔧 You'll need Python first:
+1. Download Python 3.11+ from python.org
+2. During installation, CHECK THE BOX "Add Python to PATH" ✓
+   (This is important!)
 
-▶️ To run:
-- Download the .exe file
-- Double-click to run (portable version) or install (Setup version)
-- Your data is stored locally on your computer
+▶️ To run the app:
+1. Download and double-click the .exe file
+2. First launch will show "Setting up dependencies..." (takes ~30 seconds)
+3. The app auto-installs required packages
+4. After that, launches are instant!
+
+💾 Your data is stored locally on your computer - no cloud, no internet needed.
 
 Let me know if you have any issues!
 ```

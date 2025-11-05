@@ -1,11 +1,13 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, dialog } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
+const { setupPythonDependencies } = require('./setup-dependencies');
 
 let mainWindow;
 let flaskProcess;
+let isSettingUp = false;
 
-function createWindow() {
+async function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1200,
         height: 800,
@@ -21,17 +23,37 @@ function createWindow() {
         icon: path.join(__dirname, 'assets/icon.ico') // Optional icon
     });
 
-    // Start Flask server
-    startFlaskServer();
-
-    // Wait a bit for Flask to start, then load the page
-    setTimeout(() => {
-        mainWindow.loadURL('http://localhost:5000');
-    }, 3000);
-
+    // Show loading message
+    mainWindow.loadURL(`data:text/html,<html><body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f5f5f5;"><div style="text-align:center;"><h1 style="color:#333;margin-bottom:20px;">Pile of Fame</h1><p style="color:#666;font-size:18px;">Setting up dependencies...</p><p style="color:#999;margin-top:10px;">This may take a minute on first launch</p></div></body></html>`);
+    
     mainWindow.once('ready-to-show', () => {
         mainWindow.show();
     });
+
+    // Setup Python dependencies before starting Flask
+    try {
+        if (!isSettingUp) {
+            isSettingUp = true;
+            await setupPythonDependencies();
+            isSettingUp = false;
+        }
+        
+        // Start Flask server
+        startFlaskServer();
+
+        // Wait for Flask to start, then load the page
+        setTimeout(() => {
+            mainWindow.loadURL('http://localhost:5000');
+        }, 3000);
+    } catch (error) {
+        console.error('Setup error:', error);
+        dialog.showErrorBox(
+            'Setup Error',
+            `Failed to setup Python dependencies:\n\n${error.message}\n\nPlease ensure Python 3.11+ is installed and in your PATH.\nYou can also manually run: pip install -r requirements.txt`
+        );
+        app.quit();
+        return;
+    }
 
     mainWindow.on('closed', () => {
         mainWindow = null;
@@ -53,7 +75,20 @@ function createWindow() {
 }
 
 function startFlaskServer() {
-    const pythonScript = path.join(__dirname, 'app.py');
+    // In packaged app, Python files are in app.asar.unpacked
+    let pythonScript = path.join(__dirname, 'app.py');
+    let workingDir = __dirname;
+    
+    // Check if we're in a packaged app and need to use .unpacked path
+    const fs = require('fs');
+    if (!fs.existsSync(pythonScript)) {
+        const unpackedPath = __dirname.replace('app.asar', 'app.asar.unpacked');
+        pythonScript = path.join(unpackedPath, 'app.py');
+        workingDir = unpackedPath;
+    }
+    
+    console.log(`Starting Flask from: ${pythonScript}`);
+    console.log(`Working directory: ${workingDir}`);
     
     // Try different Python commands
     const pythonCommands = ['python3', 'python', 'py'];
@@ -61,7 +96,7 @@ function startFlaskServer() {
     for (const cmd of pythonCommands) {
         try {
             flaskProcess = spawn(cmd, [pythonScript], {
-                cwd: __dirname,
+                cwd: workingDir,
                 stdio: ['pipe', 'pipe', 'pipe'],
                 env: { ...process.env, PYTHONUNBUFFERED: '1' }
             });

@@ -27,6 +27,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "setup-dependencies.js",
       "app.py",
       "models.py",
       "database.py",
@@ -36,6 +37,10 @@
       "pile_of_fame.db",
       "!node_modules/**/*",
       "!dist/**/*"
+    ],
+    "asarUnpack": [
+      "requirements.txt",
+      "*.py"
     ],
     "win": {
       "target": [

@@ -19,19 +19,33 @@ A desktop application for tracking your entertainment media like games, movies, 
 
 1. **Download this project** (all files)
 2. **Install Prerequisites**:
-   - [Python 3.11+](https://www.python.org/downloads/) - Check "Add Python to PATH" during installation
+   - [Python 3.11+](https://www.python.org/downloads/) - **IMPORTANT:** Check "Add Python to PATH" during installation
    - [Node.js 18+](https://nodejs.org/) - Download and install
 3. **Run the app**:
    - Double-click `start.bat`
    - OR open Command Prompt in the project folder and run: `start.bat`
+   
+The app will automatically install Python dependencies (Flask, SQLAlchemy) on first run!
 
-### Option 2: Build Installer
+### Option 2: Use Built Installer/Portable Version
+
+1. **Install Python 3.11+** - **IMPORTANT:** Check "Add Python to PATH" during installation
+2. **Download the installer**:
+   - `Pile of Fame Setup.exe` - Full installer with shortcuts
+   - `PileOfFame-Portable.exe` - Portable version (no installation)
+3. **Run it**:
+   - Double-click the .exe file
+   - On first run, the app will automatically install required Python packages (Flask, SQLAlchemy)
+   - This takes about 30-60 seconds on first launch
+   
+**Note**: Python must be installed and in your PATH for the app to work!
+
+### Option 3: Build Your Own Installer
 
 1. **Install Prerequisites** (same as above)
 2. **Open Command Prompt** in the project folder
-3. **Install dependencies**:
+3. **Install Node dependencies**:
    ```batch
-   pip install -r requirements.txt
    npm install
    ```
 4. **Build the installer**:
