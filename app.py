@@ -1,4 +1,5 @@
 import os
+import shutil
 import sqlite3
 from flask import Flask, render_template, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
@@ -8,7 +9,40 @@ import json
 app = Flask(__name__)
 
 # Database configuration
-database_path = os.path.join(os.getcwd(), 'pile_of_fame.db')
+
+def resolve_data_directory():
+    data_dir = os.environ.get('PILE_OF_FAME_DATA_DIR')
+    if data_dir:
+        absolute_dir = os.path.abspath(data_dir)
+        os.makedirs(absolute_dir, exist_ok=True)
+        return absolute_dir
+
+    fallback_dir = os.getcwd()
+    os.makedirs(fallback_dir, exist_ok=True)
+    return fallback_dir
+
+
+def migrate_legacy_database(target_dir, database_name='pile_of_fame.db'):
+    legacy_path = os.path.join(os.getcwd(), database_name)
+    destination = os.path.join(target_dir, database_name)
+
+    if not os.path.exists(legacy_path):
+        return destination
+
+    if os.path.exists(destination):
+        return destination
+
+    try:
+        shutil.move(legacy_path, destination)
+        print(f"Moved existing database from {legacy_path} to {destination}")
+    except Exception as err:
+        print(f"Failed to migrate existing database: {err}")
+
+    return destination
+
+
+data_directory = resolve_data_directory()
+database_path = migrate_legacy_database(data_directory)
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{database_path}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 

@@ -1,11 +1,18 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { spawn } = require('child_process');
 const { setupPythonDependencies } = require('./setup-dependencies');
 
 let mainWindow;
 let flaskProcess;
 let isSettingUp = false;
+let runtimePaths = {
+    userDataPath: null,
+    dataDirectory: null,
+    pythonEnvPath: null,
+    pythonExecutable: null
+};
 
 async function createWindow() {
     mainWindow = new BrowserWindow({
@@ -32,12 +39,31 @@ async function createWindow() {
 
     // Setup Python dependencies before starting Flask
     try {
+        const userDataPath = app.getPath('userData');
+        const dataDirectory = path.join(userDataPath, 'data');
+        const pythonEnvPath = path.join(userDataPath, 'python-env');
+
+        [userDataPath, dataDirectory, pythonEnvPath].forEach((dirPath) => {
+            fs.mkdirSync(dirPath, { recursive: true });
+        });
+
+        const dependencySetup = setupPythonDependencies({
+            userDataPath,
+            pythonEnvPath
+        });
+
         if (!isSettingUp) {
             isSettingUp = true;
-            await setupPythonDependencies();
+            const pythonExecutable = await dependencySetup.ensureInstalled();
+            runtimePaths = {
+                userDataPath,
+                dataDirectory,
+                pythonEnvPath,
+                pythonExecutable
+            };
             isSettingUp = false;
         }
-        
+
         // Start Flask server
         startFlaskServer();
 
@@ -75,13 +101,11 @@ async function createWindow() {
 }
 
 function startFlaskServer() {
-    const fs = require('fs');
-    
     // Detect if we're in a packaged app (check if path contains app.asar)
     const isPackaged = __dirname.includes('app.asar');
     let pythonScript;
     let workingDir;
-    
+
     if (isPackaged) {
         // Always use unpacked path in packaged builds
         const unpackedPath = __dirname.replace('app.asar', 'app.asar.unpacked');
@@ -98,15 +122,33 @@ function startFlaskServer() {
     console.log(`Starting Flask from: ${pythonScript}`);
     console.log(`Working directory: ${workingDir}`);
     
-    // Try different Python commands
-    const pythonCommands = ['python3', 'python', 'py'];
+    const pythonCommands = [];
+
+    flaskProcess = null;
+
+    if (runtimePaths.pythonExecutable && fs.existsSync(runtimePaths.pythonExecutable)) {
+        pythonCommands.push({ command: runtimePaths.pythonExecutable, args: [] });
+    }
+
+    pythonCommands.push(
+        { command: 'python3', args: [] },
+        { command: 'python', args: [] },
+        { command: 'py', args: ['-3'] },
+        { command: 'py', args: [] }
+    );
     
-    for (const cmd of pythonCommands) {
+    for (const candidate of pythonCommands) {
         try {
-            flaskProcess = spawn(cmd, [pythonScript], {
+            flaskProcess = spawn(candidate.command, [...candidate.args, pythonScript], {
                 cwd: workingDir,
                 stdio: ['pipe', 'pipe', 'pipe'],
-                env: { ...process.env, PYTHONUNBUFFERED: '1' }
+                env: {
+                    ...process.env,
+                    PYTHONUNBUFFERED: '1',
+                    PILE_OF_FAME_DATA_DIR: runtimePaths.dataDirectory || process.env.PILE_OF_FAME_DATA_DIR,
+                    VIRTUAL_ENV: runtimePaths.pythonEnvPath || process.env.VIRTUAL_ENV,
+                    PATH: augmentPathForVenv(process.env.PATH || '', runtimePaths.pythonEnvPath)
+                }
             });
             
             flaskProcess.stdout.on('data', (data) => {
@@ -123,7 +165,7 @@ function startFlaskServer() {
             });
             
             flaskProcess.on('error', (err) => {
-                console.error(`Failed to start Flask with ${cmd}:`, err.message);
+                console.error(`Failed to start Flask with ${candidate.command}:`, err.message);
             });
 
             flaskProcess.on('exit', (code, signal) => {
@@ -135,13 +177,44 @@ function startFlaskServer() {
                 }
             });
             
-            console.log(`Starting Flask server with ${cmd}...`);
+            console.log(`Starting Flask server with ${candidate.command} ${candidate.args.join(' ')}...`);
             break;
         } catch (error) {
-            console.error(`Failed to start with ${cmd}:`, error);
+            console.error(`Failed to start with ${candidate.command}:`, error);
             continue;
         }
     }
+
+    if (!flaskProcess) {
+        dialog.showErrorBox(
+            'Startup Error',
+            'Pile of Fame could not start its backend service. Please ensure Python 3.11+ is installed and try again.'
+        );
+        app.quit();
+    }
+}
+
+function augmentPathForVenv(existingPath, pythonEnvPath) {
+    if (!pythonEnvPath) {
+        return existingPath;
+    }
+
+    const scriptsDir = process.platform === 'win32'
+        ? path.join(pythonEnvPath, 'Scripts')
+        : path.join(pythonEnvPath, 'bin');
+
+    if (!fs.existsSync(scriptsDir)) {
+        return existingPath;
+    }
+
+    const pathSeparator = process.platform === 'win32' ? ';' : ':';
+    const pathEntries = existingPath.split(pathSeparator).filter(Boolean);
+
+    if (!pathEntries.includes(scriptsDir)) {
+        pathEntries.unshift(scriptsDir);
+    }
+
+    return pathEntries.join(pathSeparator);
 }
 
 app.whenReady().then(createWindow);
