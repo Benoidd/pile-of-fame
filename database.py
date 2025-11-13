@@ -1,7 +1,38 @@
 import sqlite3
 import os
+import shutil
 from datetime import datetime
 import json
+
+
+def resolve_database_path(database_name='pile_of_fame.db'):
+    data_dir = os.environ.get('PILE_OF_FAME_DATA_DIR')
+    if data_dir:
+        absolute_dir = os.path.abspath(data_dir)
+        os.makedirs(absolute_dir, exist_ok=True)
+        migrate_legacy_database(absolute_dir, database_name)
+        return os.path.join(absolute_dir, database_name)
+
+    fallback_dir = os.getcwd()
+    os.makedirs(fallback_dir, exist_ok=True)
+    return os.path.join(fallback_dir, database_name)
+
+
+def migrate_legacy_database(target_dir, database_name):
+    legacy_path = os.path.join(os.getcwd(), database_name)
+    destination = os.path.join(target_dir, database_name)
+
+    if not os.path.exists(legacy_path):
+        return
+
+    if os.path.exists(destination):
+        return
+
+    try:
+        shutil.move(legacy_path, destination)
+        print(f"Migrated database from {legacy_path} to {destination}")
+    except Exception as err:
+        print(f"Failed to migrate database: {err}")
 
 class DatabaseManager:
     """
@@ -9,8 +40,8 @@ class DatabaseManager:
     Handles direct SQLite operations and database initialization.
     """
     
-    def __init__(self, db_path='pile_of_fame.db'):
-        self.db_path = db_path
+    def __init__(self, db_path=None):
+        self.db_path = db_path or resolve_database_path()
         self.init_database()
     
     def init_database(self):

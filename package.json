@@ -40,7 +40,6 @@
       "templates/**/*",
       "static/**/*",
       "requirements.txt",
-      "pile_of_fame.db",
       "!node_modules/**/*",
       "!dist/**/*"
     ],
